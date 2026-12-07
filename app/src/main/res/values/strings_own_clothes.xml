@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Your own clothes": the wearer photographs a garment they own and sees it on themselves. -->
+<resources>
+    <string name="own_open">Your own clothes</string>
+    <string name="own_home_desc">Photograph your garment, see it on you</string>
+
+    <!-- The screen -->
+    <string name="own_title">Your own clothes</string>
+    <string name="own_subtitle">Photograph a garment you own. See it on you.</string>
+    <string name="own_you_title">Your photo</string>
+    <string name="own_you_hint">Head to feet, in a fitted short-sleeved top (T-shirt or polo). Add your back too to see the back dressed.</string>
+    <string name="own_you_checking">Checking…</string>
+    <string name="own_you_source_front">Your photo, front</string>
+    <string name="own_you_source_back">Your photo, back</string>
+    <string name="own_check_no_person">No one found in this photo. Choose a photo of you, head to feet.</string>
+    <string name="own_check_not_whole">All of you is not in this photo. Choose one showing you head to feet.</string>
+    <string name="own_check_not_front">This looks like your back. For the front, choose a photo of you facing the camera.</string>
+    <string name="own_check_not_back">This photo shows your face. For the back, choose a photo of you facing away.</string>
+    <string name="own_back_need_garment">Add the back of the garment too, to see your back dressed.</string>
+    <string name="own_back_need_you">Add your back photo too, to see your back dressed.</string>
+    <string name="own_back_both">Your back will be dressed too.</string>
+    <string name="own_kind_title">What is it?</string>
+    <string name="own_kind_top">Top</string>
+    <string name="own_kind_bottom">Bottom</string>
+    <string name="own_kind_dress">Dress</string>
+    <string name="own_garment_title">The garment</string>
+    <string name="own_front">Front</string>
+    <string name="own_back_optional">Back (optional)</string>
+    <string name="own_cutting">Cutting it out…</string>
+    <string name="own_cut_hint">The garment was cut out of your photo. If it looks wrong, tap it to take it again.</string>
+    <string name="own_cut_empty_hint">Lay it flat on a plain surface, sleeves straight, and photograph it from above.</string>
+    <string name="own_dress">Dress me</string>
+    <string name="own_need_both">Add a photo of you and the front of the garment.</string>
+    <string name="own_garment_source">The front of the garment</string>
+    <string name="own_garment_source_back">The back of the garment</string>
+    <string name="own_source_camera">Take a photo</string>
+    <string name="own_source_gallery">Choose from phone</string>
+    <string name="own_failed">Could not finish: %1$s</string>
+    <string name="own_no_engine">The engine\'s address is not set in this build.</string>
+
+    <!-- Cameras -->
+    <string name="own_cam_person_front_title">Your photo, front</string>
+    <string name="own_cam_person_back_title">Your photo, back</string>
+    <string name="own_cam_person_hint">Stand the phone upright at chest height, tap Start, and step back. I\'ll talk you through it, at full volume; the screen turns green when you\'re right.</string>
+    <string name="own_cam_person_back_hint">Stand the phone upright at chest height, tap Start, step back and turn round. I\'ll talk you through it, at full volume; the screen turns green when you\'re right.</string>
+    <string name="own_say_start_back">Walk back about three big steps, then turn your back to the phone.</string>
+    <string name="own_cam_start">Start</string>
+    <string name="own_cam_cancel">Cancel</string>
+    <string name="own_say_done">Got it. You can come back to the phone.</string>
+    <string name="own_cam_garment_front">Front of the garment</string>
+    <string name="own_cam_garment_back">Back of the garment</string>
+    <string name="own_cam_tips">Tips</string>
+    <string name="own_cam_hint">Plain surface · sleeves straight · all of it in the frame</string>
+    <string name="own_cam_flat">Phone is flat</string>
+    <string name="own_cam_not_flat">Hold the phone flat, above the garment</string>
+    <string name="own_cam_tips_text">• Lay the garment on a plain floor, bed or table that contrasts with it: a light shirt on a dark sheet, a dark shirt on a light one.\n\n• Smooth it out. Straighten the sleeves and the collar; no folds tucked under.\n\n• Stand over it and hold the phone flat, pointing straight down, so it is not stretched.\n\n• Good, even light. Avoid your own shadow across it.\n\n• All of the garment inside the gold frame.</string>
+    <string name="own_cam_tips_ok">Got it</string>
+    <string name="own_cam_failed">The photo did not save. Try again.</string>
+    <string name="own_cam_permission">The camera is needed to take the photo.</string>
+
+    <!-- Result -->
+    <string name="own_result_title">Your try-on</string>
+    <string name="own_waiting">Dressing you…</string>
+    <string name="own_waiting_back">Now dressing your back…</string>
+    <string name="own_waiting_elapsed_both">%1$d s · usually 40 to 90 seconds</string>
+    <string name="own_view_front">Front</string>
+    <string name="own_view_back">Back</string>
+    <string name="own_waiting_elapsed">%1$d s · usually 20 to 60 seconds</string>
+    <string name="own_another">Another garment</string>
+    <string name="own_save">Save to gallery</string>
+    <string name="own_saved">Saved to your gallery</string>
+    <string name="own_save_failed">Could not save the picture.</string>
+    <string name="own_before">Before</string>
+    <string name="own_after">After</string>
+    <string name="own_try_again">Try again</string>
+</resources>

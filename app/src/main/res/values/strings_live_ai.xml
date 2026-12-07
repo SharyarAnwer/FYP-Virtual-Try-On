@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Live AI (LiveAi.kt): Live try-on with the clothes worn, every picture dressed by the AI. -->
+<resources>
+    <string name="live_mode_ai">Live AI</string>
+    <string name="live_subtitle_ai">Live AI · clothes worn by the AI</string>
+    <string name="live_note_ai">The AI dresses you as in Photo try-on, about every second and a half, and the clothes stay on you as you move. Stand back so you are in view from your head to at least your hips, facing the light.</string>
+    <string name="lai_pick">Pick a top, trousers or both</string>
+    <string name="lai_starting">Starting the AI… the first picture takes about 20 s</string>
+    <string name="lai_live">Worn by the AI · refreshed every %1$.1f s</string>
+    <string name="lai_step_back">Step back: show yourself from your head to at least your hips</string>
+    <string name="lai_paused">Paused after 10 minutes to save engine credit</string>
+    <string name="lai_failed">Live AI stopped: %1$s</string>
+    <string name="lai_off">Live AI is off</string>
+    <string name="lai_pause">Pause</string>
+    <string name="lai_resume">Resume</string>
+</resources>

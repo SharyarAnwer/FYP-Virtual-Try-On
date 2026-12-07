@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Your own clothes": a warm gold accent. -->
+<resources>
+    <color name="own_accent">#FFC857</color>
+    <color name="own_accent_soft">#33FFC857</color>
+    <color name="own_button">#C79A2E</color>
+    <color name="own_ok">#69F0AE</color>
+    <color name="own_ok_soft">#2E69F0AE</color>
+    <color name="own_warn">#FFB74D</color>
+    <color name="own_warn_soft">#2EFFB74D</color>
+    <color name="own_slot_fill">#0FFFFFFF</color>
+    <color name="own_dialog">#FF161B24</color>
+</resources>

@@ -2,92 +2,83 @@
   "schemaVersion": 3,
   "garments": [
     {
-      "id": "polo_pink",
-      "name": "Pink Polo",
-      "category": "upper_body",
+      "id": "khaki_chinos",
+      "name": "Khaki Chinos",
+      "describe": "a pair of khaki chinos with belt loops, front creases and a straight leg, full length, the hems reaching down to the top of the shoes, with no turn-ups or rolled cuffs",
+      "category": "lower_body",
       "render": "mesh",
-      "imageWidth": 768,
+      "imageWidth": 427,
       "imageHeight": 1024,
-      "front": "polo_pink_front.png",
-      "back": "polo_pink_back.png",
+      "front": "khaki_chinos_front.png",
+      "back": "khaki_chinos_back.png",
       "anchors": {
-        "left_shoulder": {
-          "x": 177.9,
-          "y": 221.8
-        },
-        "right_shoulder": {
-          "x": 592.1,
-          "y": 222.8
-        },
-        "left_elbow": {
-          "x": 55.4,
-          "y": 543.0
-        },
         "left_hip": {
-          "x": 162.0,
-          "y": 822.4
+          "x": 128.0,
+          "y": 146.6
         },
-        "right_elbow": {
-          "x": 711.0,
-          "y": 545.3
+        "left_knee": {
+          "x": 120.0,
+          "y": 544.2
+        },
+        "left_ankle": {
+          "x": 104.0,
+          "y": 941.9
         },
         "right_hip": {
-          "x": 606.0,
-          "y": 823.4
+          "x": 303.0,
+          "y": 146.6
+        },
+        "right_knee": {
+          "x": 310.0,
+          "y": 545.4
+        },
+        "right_ankle": {
+          "x": 318.0,
+          "y": 944.3
         }
       },
-      "armholes": {
+      "waist": {
         "left": {
-          "shoulder": {
-            "x": 119.5,
-            "y": 169.0
+          "x": 62.0,
+          "y": 41.0
+        },
+        "right": {
+          "x": 367.0,
+          "y": 42.0
+        }
+      },
+      "crotch": {
+        "x": 218.0,
+        "y": 318.0
+      },
+      "legs": {
+        "left": {
+          "hemOuter": {
+            "x": 44.0,
+            "y": 967.0
           },
-          "armpit": {
-            "x": 175.0,
-            "y": 414.0
-          },
-          "below": {
-            "x": 147.9,
-            "y": 510.2
-          },
-          "cuffOuter": {
-            "x": 40.0,
-            "y": 415.0
-          },
-          "cuffInner": {
-            "x": 157.0,
-            "y": 445.0
+          "hemInner": {
+            "x": 164.0,
+            "y": 966.0
           }
         },
         "right": {
-          "shoulder": {
-            "x": 650.5,
-            "y": 175.0
+          "hemOuter": {
+            "x": 383.0,
+            "y": 966.0
           },
-          "armpit": {
-            "x": 589.0,
-            "y": 408.0
-          },
-          "below": {
-            "x": 616.0,
-            "y": 504.3
-          },
-          "cuffOuter": {
-            "x": 727.0,
-            "y": 415.0
-          },
-          "cuffInner": {
-            "x": 610.0,
-            "y": 445.0
+          "hemInner": {
+            "x": 260.0,
+            "y": 972.0
           }
         }
       },
       "colour": {
-        "name": "pink",
-        "hex": "#AD4D6B",
-        "family": "warm"
+        "name": "khaki",
+        "hex": "#B18C5B",
+        "family": "neutral"
       },
-      "gender": "unisex",
+      "gender": "male",
       "fitStyle": "regular",
       "suitableBodyTypes": [
         "slim",
@@ -130,49 +121,383 @@
         }
       ],
       "placeholder": false,
-      "neckOpening": [
+      "occasion": "smart-casual",
+      "legShape": "straight"
+    },
+    {
+      "id": "green_work_pants",
+      "name": "Green Work Pants",
+      "describe": "a pair of muted green work trousers with a loose straight leg, full length, the hems reaching down to the top of the shoes, with no turn-ups or rolled cuffs",
+      "category": "lower_body",
+      "render": "mesh",
+      "imageWidth": 458,
+      "imageHeight": 1024,
+      "front": "green_work_pants_front.png",
+      "back": "green_work_pants_back.png",
+      "anchors": {
+        "left_hip": {
+          "x": 137.0,
+          "y": 151.8
+        },
+        "left_knee": {
+          "x": 128.5,
+          "y": 546.2
+        },
+        "left_ankle": {
+          "x": 126.0,
+          "y": 940.6
+        },
+        "right_hip": {
+          "x": 314.5,
+          "y": 151.8
+        },
+        "right_knee": {
+          "x": 319.0,
+          "y": 545.0
+        },
+        "right_ankle": {
+          "x": 328.5,
+          "y": 938.2
+        }
+      },
+      "waist": {
+        "left": {
+          "x": 90.0,
+          "y": 43.0
+        },
+        "right": {
+          "x": 361.0,
+          "y": 46.0
+        }
+      },
+      "crotch": {
+        "x": 226.0,
+        "y": 327.0
+      },
+      "legs": {
+        "left": {
+          "hemOuter": {
+            "x": 48.0,
+            "y": 967.0
+          },
+          "hemInner": {
+            "x": 202.0,
+            "y": 963.0
+          }
+        },
+        "right": {
+          "hemOuter": {
+            "x": 410.0,
+            "y": 961.0
+          },
+          "hemInner": {
+            "x": 251.0,
+            "y": 964.0
+          }
+        }
+      },
+      "colour": {
+        "name": "green",
+        "hex": "#406664",
+        "family": "cool"
+      },
+      "gender": "male",
+      "fitStyle": "relaxed",
+      "suitableBodyTypes": [
+        "average",
+        "broad"
+      ],
+      "sizes": [
         {
-          "x": 316.2,
-          "y": 35.0
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
         },
         {
-          "x": 455.0,
-          "y": 35.0
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
         },
         {
-          "x": 458.0,
-          "y": 52.5
-        },
-        {
-          "x": 461.5,
-          "y": 67.0
-        },
-        {
-          "x": 391.2,
-          "y": 139.5
-        },
-        {
-          "x": 385.0,
-          "y": 144.5
-        },
-        {
-          "x": 378.0,
-          "y": 139.5
-        },
-        {
-          "x": 310.0,
-          "y": 71.5
-        },
-        {
-          "x": 313.2,
-          "y": 52.5
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
         }
       ],
-      "occasion": "smart-casual"
+      "placeholder": false,
+      "occasion": "casual",
+      "legShape": "wide"
     },
+    {
+      "id": "black_slim_trousers",
+      "name": "Black Slim Trousers",
+      "describe": "a pair of black formal trousers with front creases and a straight leg, full length, the hems reaching down to the top of the shoes, with no turn-ups or rolled cuffs",
+      "category": "lower_body",
+      "render": "mesh",
+      "imageWidth": 402,
+      "imageHeight": 1024,
+      "front": "black_slim_trousers_front.png",
+      "back": "black_slim_trousers_back.png",
+      "anchors": {
+        "left_hip": {
+          "x": 117.0,
+          "y": 138.9
+        },
+        "left_knee": {
+          "x": 111.5,
+          "y": 539.1
+        },
+        "left_ankle": {
+          "x": 106.5,
+          "y": 939.2
+        },
+        "right_hip": {
+          "x": 279.5,
+          "y": 138.9
+        },
+        "right_knee": {
+          "x": 287.0,
+          "y": 539.1
+        },
+        "right_ankle": {
+          "x": 289.5,
+          "y": 939.2
+        }
+      },
+      "waist": {
+        "left": {
+          "x": 73.0,
+          "y": 42.0
+        },
+        "right": {
+          "x": 324.0,
+          "y": 42.0
+        }
+      },
+      "crotch": {
+        "x": 198.0,
+        "y": 297.0
+      },
+      "legs": {
+        "left": {
+          "hemOuter": {
+            "x": 53.0,
+            "y": 965.0
+          },
+          "hemInner": {
+            "x": 161.0,
+            "y": 963.0
+          }
+        },
+        "right": {
+          "hemOuter": {
+            "x": 341.0,
+            "y": 962.0
+          },
+          "hemInner": {
+            "x": 239.0,
+            "y": 966.0
+          }
+        }
+      },
+      "colour": {
+        "name": "black",
+        "hex": "#111111",
+        "family": "neutral"
+      },
+      "gender": "male",
+      "fitStyle": "slim",
+      "suitableBodyTypes": [
+        "slim",
+        "average"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "placeholder": false,
+      "occasion": "formal",
+      "legShape": "tapered"
+    },
+    {
+      "id": "black_belted_trousers",
+      "name": "Black Belted Trousers",
+      "describe": "a pair of black formal trousers with a black belt, front pleats and a straight leg, full length, the hems reaching down to the top of the shoes, with no turn-ups or rolled cuffs",
+      "category": "lower_body",
+      "render": "mesh",
+      "imageWidth": 427,
+      "imageHeight": 1024,
+      "front": "black_belted_trousers_front.png",
+      "back": "black_belted_trousers_back.png",
+      "anchors": {
+        "left_hip": {
+          "x": 133.0,
+          "y": 165.3
+        },
+        "left_knee": {
+          "x": 119.5,
+          "y": 552.9
+        },
+        "left_ankle": {
+          "x": 94.5,
+          "y": 940.5
+        },
+        "right_hip": {
+          "x": 297.5,
+          "y": 165.3
+        },
+        "right_knee": {
+          "x": 309.0,
+          "y": 553.6
+        },
+        "right_ankle": {
+          "x": 330.5,
+          "y": 942.0
+        }
+      },
+      "waist": {
+        "left": {
+          "x": 70.0,
+          "y": 43.0
+        },
+        "right": {
+          "x": 363.0,
+          "y": 44.0
+        }
+      },
+      "crotch": {
+        "x": 215.5,
+        "y": 364.0
+      },
+      "legs": {
+        "left": {
+          "hemOuter": {
+            "x": 40.0,
+            "y": 962.0
+          },
+          "hemInner": {
+            "x": 145.0,
+            "y": 967.0
+          }
+        },
+        "right": {
+          "hemOuter": {
+            "x": 384.0,
+            "y": 964.0
+          },
+          "hemInner": {
+            "x": 279.0,
+            "y": 968.0
+          }
+        }
+      },
+      "colour": {
+        "name": "black",
+        "hex": "#161616",
+        "family": "neutral"
+      },
+      "gender": "male",
+      "fitStyle": "regular",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "placeholder": false,
+      "occasion": "formal",
+      "legShape": "straight"
+    }
+  ],
+  "note": "Real garments, drawn by mesh warping. Written by tools/garment_points.py; anchors are derived from detected garment points, so re-run it after replacing a photo rather than editing anchors by hand.",
+  "removed": [
     {
       "id": "white_shirt",
       "name": "White Waffle Shirt",
+      "describe": "a white short-sleeved waffle-knit shirt with a camp collar and brown buttons down the front; the sleeves are short and end above the elbow, so the forearms are bare",
       "category": "upper_body",
       "render": "mesh",
       "imageWidth": 1178,
@@ -365,6 +690,7 @@
     {
       "id": "grey_tee",
       "name": "Grey Tee",
+      "describe": "a heather-grey short-sleeved crew-neck T-shirt with no collar and no buttons; the sleeves are short and end above the elbow, so the forearms are bare",
       "category": "upper_body",
       "render": "mesh",
       "imageWidth": 909,
@@ -552,8 +878,179 @@
       "occasion": "casual"
     },
     {
+      "id": "polo_pink",
+      "name": "Pink Polo",
+      "describe": "a pink short-sleeved polo shirt with a flat collar, a two-button placket and ribbed sleeve cuffs; the sleeves are short and end above the elbow, so the forearms are bare",
+      "category": "upper_body",
+      "render": "mesh",
+      "imageWidth": 768,
+      "imageHeight": 1024,
+      "front": "polo_pink_front.png",
+      "back": "polo_pink_back.png",
+      "anchors": {
+        "left_shoulder": {
+          "x": 177.9,
+          "y": 221.8
+        },
+        "right_shoulder": {
+          "x": 592.1,
+          "y": 222.8
+        },
+        "left_elbow": {
+          "x": 55.4,
+          "y": 543.0
+        },
+        "left_hip": {
+          "x": 162.0,
+          "y": 822.4
+        },
+        "right_elbow": {
+          "x": 711.0,
+          "y": 545.3
+        },
+        "right_hip": {
+          "x": 606.0,
+          "y": 823.4
+        }
+      },
+      "armholes": {
+        "left": {
+          "shoulder": {
+            "x": 119.5,
+            "y": 169.0
+          },
+          "armpit": {
+            "x": 175.0,
+            "y": 414.0
+          },
+          "below": {
+            "x": 147.9,
+            "y": 510.2
+          },
+          "cuffOuter": {
+            "x": 40.0,
+            "y": 415.0
+          },
+          "cuffInner": {
+            "x": 157.0,
+            "y": 445.0
+          }
+        },
+        "right": {
+          "shoulder": {
+            "x": 650.5,
+            "y": 175.0
+          },
+          "armpit": {
+            "x": 589.0,
+            "y": 408.0
+          },
+          "below": {
+            "x": 616.0,
+            "y": 504.3
+          },
+          "cuffOuter": {
+            "x": 727.0,
+            "y": 415.0
+          },
+          "cuffInner": {
+            "x": 610.0,
+            "y": 445.0
+          }
+        }
+      },
+      "colour": {
+        "name": "pink",
+        "hex": "#AD4D6B",
+        "family": "warm"
+      },
+      "gender": "unisex",
+      "fitStyle": "regular",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "placeholder": false,
+      "neckOpening": [
+        {
+          "x": 316.2,
+          "y": 35.0
+        },
+        {
+          "x": 455.0,
+          "y": 35.0
+        },
+        {
+          "x": 458.0,
+          "y": 52.5
+        },
+        {
+          "x": 461.5,
+          "y": 67.0
+        },
+        {
+          "x": 391.2,
+          "y": 139.5
+        },
+        {
+          "x": 385.0,
+          "y": 144.5
+        },
+        {
+          "x": 378.0,
+          "y": 139.5
+        },
+        {
+          "x": 310.0,
+          "y": 71.5
+        },
+        {
+          "x": 313.2,
+          "y": 52.5
+        }
+      ],
+      "occasion": "smart-casual"
+    },
+    {
       "id": "navy_polo",
       "name": "Navy Polo",
+      "describe": "a navy blue short-sleeved polo shirt with a flat collar, a two-button placket and ribbed sleeve cuffs; the sleeves are short and end above the elbow, so the forearms are bare",
       "category": "upper_body",
       "render": "mesh",
       "imageWidth": 767,
@@ -723,6 +1220,7 @@
     {
       "id": "green_polo",
       "name": "Green Polo",
+      "describe": "a green short-sleeved polo shirt with a flat collar, a two-button placket and ribbed sleeve cuffs; the sleeves are short and end above the elbow, so the forearms are bare",
       "category": "upper_body",
       "render": "mesh",
       "imageWidth": 767,
@@ -892,6 +1390,7 @@
     {
       "id": "yellow_polo",
       "name": "Yellow Polo",
+      "describe": "a bright yellow short-sleeved polo shirt with a flat collar, a two-button placket and ribbed sleeve cuffs; the sleeves are short and end above the elbow, so the forearms are bare",
       "category": "upper_body",
       "render": "mesh",
       "imageWidth": 767,
@@ -1061,6 +1560,7 @@
     {
       "id": "maroon_polo",
       "name": "Maroon Polo",
+      "describe": "a maroon short-sleeved polo shirt with a flat collar, a two-button placket and ribbed sleeve cuffs; the sleeves are short and end above the elbow, so the forearms are bare",
       "category": "upper_body",
       "render": "mesh",
       "imageWidth": 767,
@@ -1226,493 +1726,7 @@
         }
       ],
       "occasion": "smart-casual"
-    },
-    {
-      "id": "khaki_chinos",
-      "name": "Khaki Chinos",
-      "category": "lower_body",
-      "render": "mesh",
-      "imageWidth": 427,
-      "imageHeight": 1024,
-      "front": "khaki_chinos_front.png",
-      "back": "khaki_chinos_back.png",
-      "anchors": {
-        "left_hip": {
-          "x": 128.0,
-          "y": 146.6
-        },
-        "left_knee": {
-          "x": 120.0,
-          "y": 544.2
-        },
-        "left_ankle": {
-          "x": 104.0,
-          "y": 941.9
-        },
-        "right_hip": {
-          "x": 303.0,
-          "y": 146.6
-        },
-        "right_knee": {
-          "x": 310.0,
-          "y": 545.4
-        },
-        "right_ankle": {
-          "x": 318.0,
-          "y": 944.3
-        }
-      },
-      "waist": {
-        "left": {
-          "x": 62.0,
-          "y": 41.0
-        },
-        "right": {
-          "x": 367.0,
-          "y": 42.0
-        }
-      },
-      "crotch": {
-        "x": 218.0,
-        "y": 318.0
-      },
-      "legs": {
-        "left": {
-          "hemOuter": {
-            "x": 44.0,
-            "y": 967.0
-          },
-          "hemInner": {
-            "x": 164.0,
-            "y": 966.0
-          }
-        },
-        "right": {
-          "hemOuter": {
-            "x": 383.0,
-            "y": 966.0
-          },
-          "hemInner": {
-            "x": 260.0,
-            "y": 972.0
-          }
-        }
-      },
-      "colour": {
-        "name": "khaki",
-        "hex": "#B18C5B",
-        "family": "neutral"
-      },
-      "gender": "male",
-      "fitStyle": "regular",
-      "suitableBodyTypes": [
-        "slim",
-        "average",
-        "broad"
-      ],
-      "sizes": [
-        {
-          "label": "S",
-          "shoulderToTorsoRatio": {
-            "min": 0.58,
-            "max": 0.7
-          },
-          "heightRangeCm": {
-            "min": 150,
-            "max": 168
-          }
-        },
-        {
-          "label": "M",
-          "shoulderToTorsoRatio": {
-            "min": 0.68,
-            "max": 0.8
-          },
-          "heightRangeCm": {
-            "min": 165,
-            "max": 180
-          }
-        },
-        {
-          "label": "L",
-          "shoulderToTorsoRatio": {
-            "min": 0.78,
-            "max": 0.92
-          },
-          "heightRangeCm": {
-            "min": 177,
-            "max": 196
-          }
-        }
-      ],
-      "placeholder": false,
-      "occasion": "smart-casual",
-      "legShape": "straight"
-    },
-    {
-      "id": "green_work_pants",
-      "name": "Green Work Pants",
-      "category": "lower_body",
-      "render": "mesh",
-      "imageWidth": 458,
-      "imageHeight": 1024,
-      "front": "green_work_pants_front.png",
-      "back": "green_work_pants_back.png",
-      "anchors": {
-        "left_hip": {
-          "x": 137.0,
-          "y": 151.8
-        },
-        "left_knee": {
-          "x": 128.5,
-          "y": 546.2
-        },
-        "left_ankle": {
-          "x": 126.0,
-          "y": 940.6
-        },
-        "right_hip": {
-          "x": 314.5,
-          "y": 151.8
-        },
-        "right_knee": {
-          "x": 319.0,
-          "y": 545.0
-        },
-        "right_ankle": {
-          "x": 328.5,
-          "y": 938.2
-        }
-      },
-      "waist": {
-        "left": {
-          "x": 90.0,
-          "y": 43.0
-        },
-        "right": {
-          "x": 361.0,
-          "y": 46.0
-        }
-      },
-      "crotch": {
-        "x": 226.0,
-        "y": 327.0
-      },
-      "legs": {
-        "left": {
-          "hemOuter": {
-            "x": 48.0,
-            "y": 967.0
-          },
-          "hemInner": {
-            "x": 202.0,
-            "y": 963.0
-          }
-        },
-        "right": {
-          "hemOuter": {
-            "x": 410.0,
-            "y": 961.0
-          },
-          "hemInner": {
-            "x": 251.0,
-            "y": 964.0
-          }
-        }
-      },
-      "colour": {
-        "name": "green",
-        "hex": "#406664",
-        "family": "cool"
-      },
-      "gender": "male",
-      "fitStyle": "relaxed",
-      "suitableBodyTypes": [
-        "average",
-        "broad"
-      ],
-      "sizes": [
-        {
-          "label": "S",
-          "shoulderToTorsoRatio": {
-            "min": 0.58,
-            "max": 0.7
-          },
-          "heightRangeCm": {
-            "min": 150,
-            "max": 168
-          }
-        },
-        {
-          "label": "M",
-          "shoulderToTorsoRatio": {
-            "min": 0.68,
-            "max": 0.8
-          },
-          "heightRangeCm": {
-            "min": 165,
-            "max": 180
-          }
-        },
-        {
-          "label": "L",
-          "shoulderToTorsoRatio": {
-            "min": 0.78,
-            "max": 0.92
-          },
-          "heightRangeCm": {
-            "min": 177,
-            "max": 196
-          }
-        }
-      ],
-      "placeholder": false,
-      "occasion": "casual",
-      "legShape": "wide"
-    },
-    {
-      "id": "black_slim_trousers",
-      "name": "Black Slim Trousers",
-      "category": "lower_body",
-      "render": "mesh",
-      "imageWidth": 402,
-      "imageHeight": 1024,
-      "front": "black_slim_trousers_front.png",
-      "back": "black_slim_trousers_back.png",
-      "anchors": {
-        "left_hip": {
-          "x": 117.0,
-          "y": 138.9
-        },
-        "left_knee": {
-          "x": 111.5,
-          "y": 539.1
-        },
-        "left_ankle": {
-          "x": 106.5,
-          "y": 939.2
-        },
-        "right_hip": {
-          "x": 279.5,
-          "y": 138.9
-        },
-        "right_knee": {
-          "x": 287.0,
-          "y": 539.1
-        },
-        "right_ankle": {
-          "x": 289.5,
-          "y": 939.2
-        }
-      },
-      "waist": {
-        "left": {
-          "x": 73.0,
-          "y": 42.0
-        },
-        "right": {
-          "x": 324.0,
-          "y": 42.0
-        }
-      },
-      "crotch": {
-        "x": 198.0,
-        "y": 297.0
-      },
-      "legs": {
-        "left": {
-          "hemOuter": {
-            "x": 53.0,
-            "y": 965.0
-          },
-          "hemInner": {
-            "x": 161.0,
-            "y": 963.0
-          }
-        },
-        "right": {
-          "hemOuter": {
-            "x": 341.0,
-            "y": 962.0
-          },
-          "hemInner": {
-            "x": 239.0,
-            "y": 966.0
-          }
-        }
-      },
-      "colour": {
-        "name": "black",
-        "hex": "#111111",
-        "family": "neutral"
-      },
-      "gender": "male",
-      "fitStyle": "slim",
-      "suitableBodyTypes": [
-        "slim",
-        "average"
-      ],
-      "sizes": [
-        {
-          "label": "S",
-          "shoulderToTorsoRatio": {
-            "min": 0.58,
-            "max": 0.7
-          },
-          "heightRangeCm": {
-            "min": 150,
-            "max": 168
-          }
-        },
-        {
-          "label": "M",
-          "shoulderToTorsoRatio": {
-            "min": 0.68,
-            "max": 0.8
-          },
-          "heightRangeCm": {
-            "min": 165,
-            "max": 180
-          }
-        },
-        {
-          "label": "L",
-          "shoulderToTorsoRatio": {
-            "min": 0.78,
-            "max": 0.92
-          },
-          "heightRangeCm": {
-            "min": 177,
-            "max": 196
-          }
-        }
-      ],
-      "placeholder": false,
-      "occasion": "formal",
-      "legShape": "tapered"
-    },
-    {
-      "id": "black_belted_trousers",
-      "name": "Black Belted Trousers",
-      "category": "lower_body",
-      "render": "mesh",
-      "imageWidth": 427,
-      "imageHeight": 1024,
-      "front": "black_belted_trousers_front.png",
-      "back": "black_belted_trousers_back.png",
-      "anchors": {
-        "left_hip": {
-          "x": 133.0,
-          "y": 165.3
-        },
-        "left_knee": {
-          "x": 119.5,
-          "y": 552.9
-        },
-        "left_ankle": {
-          "x": 94.5,
-          "y": 940.5
-        },
-        "right_hip": {
-          "x": 297.5,
-          "y": 165.3
-        },
-        "right_knee": {
-          "x": 309.0,
-          "y": 553.6
-        },
-        "right_ankle": {
-          "x": 330.5,
-          "y": 942.0
-        }
-      },
-      "waist": {
-        "left": {
-          "x": 70.0,
-          "y": 43.0
-        },
-        "right": {
-          "x": 363.0,
-          "y": 44.0
-        }
-      },
-      "crotch": {
-        "x": 215.5,
-        "y": 364.0
-      },
-      "legs": {
-        "left": {
-          "hemOuter": {
-            "x": 40.0,
-            "y": 962.0
-          },
-          "hemInner": {
-            "x": 145.0,
-            "y": 967.0
-          }
-        },
-        "right": {
-          "hemOuter": {
-            "x": 384.0,
-            "y": 964.0
-          },
-          "hemInner": {
-            "x": 279.0,
-            "y": 968.0
-          }
-        }
-      },
-      "colour": {
-        "name": "black",
-        "hex": "#161616",
-        "family": "neutral"
-      },
-      "gender": "male",
-      "fitStyle": "regular",
-      "suitableBodyTypes": [
-        "slim",
-        "average",
-        "broad"
-      ],
-      "sizes": [
-        {
-          "label": "S",
-          "shoulderToTorsoRatio": {
-            "min": 0.58,
-            "max": 0.7
-          },
-          "heightRangeCm": {
-            "min": 150,
-            "max": 168
-          }
-        },
-        {
-          "label": "M",
-          "shoulderToTorsoRatio": {
-            "min": 0.68,
-            "max": 0.8
-          },
-          "heightRangeCm": {
-            "min": 165,
-            "max": 180
-          }
-        },
-        {
-          "label": "L",
-          "shoulderToTorsoRatio": {
-            "min": 0.78,
-            "max": 0.92
-          },
-          "heightRangeCm": {
-            "min": 177,
-            "max": 196
-          }
-        }
-      ],
-      "placeholder": false,
-      "occasion": "formal",
-      "legShape": "straight"
     }
   ],
-  "note": "Real garments, drawn by mesh warping. Written by tools/garment_points.py; anchors are derived from detected garment points, so re-run it after replacing a photo rather than editing anchors by hand."
+  "removedNote": "Taken out of the app on 2026-12-06 at the user's request (Grey Tee, White Waffle Shirt). The app and the PC runner read only \"garments\"; move an entry back there to offer it again. Their pictures are kept in this folder. The five polos (Pink, Navy, Green, Yellow and Maroon Polo) were taken out on 2026-12-06 at the owner's request, in favour of the photo-only tops; this leaves the Live and Suggestions screens without real tops. Their pictures are kept too: move an entry back into \"garments\" to offer it again."
 }

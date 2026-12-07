@@ -30,6 +30,7 @@
     <string name="capture_step_forward">Take a small step forward.</string>
     <string name="capture_step_backward">Take a small step backward.</string>
     <string name="capture_face_phone">Face the phone.</string>
+    <string name="capture_turn_around">Turn around, so your back faces the phone.</string>
     <string name="capture_turn_left_first">Turn to your left.</string>
     <string name="capture_turn_left_back">Turn to your left again, so your back faces the phone.</string>
     <string name="capture_turn_left_last">Turn to your left once more.</string>
@@ -70,7 +71,7 @@
     <string name="capture_face_measured">Face measured for scale</string>
 
     <!-- The profile read from the photos, and the outfits ranked for it -->
-    <string name="photo_profile_title">Your profile</string>
+    <string name="photo_profile_title">What would you like to try?</string>
     <string name="photo_profile_working">Measuring you from your photos…</string>
     <string name="photo_profile_failed">I could not find you in the front photo. Retake the photos.</string>
     <string name="photo_profile_measurements">Height %1$.0f cm\nShoulders %2$.0f cm\nChest %3$.0f cm · Waist %4$.0f cm · Hips %5$.0f cm\nArm %6$.0f cm · Leg %7$.0f cm</string>
@@ -79,9 +80,10 @@
     <string name="photo_profile_face">Face shape: %1$s</string>
     <string name="photo_profile_note_average_eyes">Your face was not measured up close, so sizes assume an average eye spacing: about 1 part in 20 either way.</string>
     <string name="photo_profile_note_no_side">No usable side photo: chest, waist and hips are rough.</string>
+    <string name="photo_profile_note_loose">Loose clothes or arms against the body hide your shape, so chest, waist and hips are estimated from your shoulders.</string>
     <string name="photo_profile_note_no_scale">No face found in the front photo: these figures assume a height of 170 cm. Only the proportions are yours.</string>
     <string name="photo_profile_note_clothes">Loose clothes measure bigger than the body under them.</string>
-    <string name="photo_profile_outfits">Outfits for you</string>
+    <string name="photo_profile_outfits">Picked for you</string>
     <string name="photo_profile_try_on">Try on</string>
     <string name="photo_profile_size">Size %1$s</string>
     <string name="engine_title">Try-on engine</string>
@@ -107,7 +109,7 @@
     <string name="result_3d_ready">Your 3D view is ready</string>
     <string name="result_3d_shape">3D shape ready — colour is on its way</string>
     <string name="result_error">Could not finish: %1$s</string>
-    <string name="result_consent">Your eight photos will be sent to the try-on engine running in your Kaggle account. Continue?</string>
+    <string name="result_consent">Your photos will be sent to the try-on engine to dress them. Continue?</string>
     <string name="result_send">Send</string>
     <string name="photo_tryon_open">Photo try-on</string>
     <string name="capture_turn_slowly">Now turn slowly to your left, all the way round. I will count each view out loud. Stop when I say stop.</string>
@@ -128,12 +130,8 @@
         <item>Eight</item>
     </string-array>
     <string name="capture_upload">Upload photos from phone</string>
-    <string name="capture_upload_title">Choose your photos</string>
-    <string name="capture_upload_steps">Choose 1 to 8 full-body photos of yourself, head to feet, one person in each: your front, your back, your sides, in any order.
-
-I sort them by which way you face, and you can check before going on.
-
-Fitted clothes in good light give the best results.</string>
+    <string name="capture_upload_title">Choose up to 5 photos</string>
+    <string name="capture_upload_steps">• Head to feet, just you in each\n• Front, back or sides, in any order\n• Good light works best\n• In a fitted, short-sleeved top, like a T-shirt or polo</string>
     <string name="capture_upload_choose">Choose photos</string>
     <string name="capture_upload_working">Reading your photos…</string>
     <string name="capture_upload_failed">Those photos could not be read. Try again, or take new ones.</string>
@@ -155,12 +153,27 @@ Fitted clothes in good light give the best results.</string>
         <item>Front, turned</item>
     </string-array>
     <string name="capture_free">Free poses</string>
-    <string name="free_done">Done</string>
+    <string name="free_stop">Stop</string>
     <string name="free_hold">Hold still in this pose for 3 seconds to take the photo.</string>
-    <string name="free_same_pose">Now change to a new pose.</string>
-    <string name="free_taken">Photo %1$d taken. Now change your pose.</string>
-    <string name="free_all_done">That is eight photos. All done. You can come back to the phone.</string>
+    <string name="free_taken">Got it. Come back to the phone to check it.</string>
     <string name="free_start">Walk back about three big steps. Stand, and pose however you like.</string>
+    <string name="free_start_next">Walk back about three big steps, and try a different pose from the last one.</string>
+    <string name="free_start_retake">Walk back about three big steps, and pose again.</string>
+    <string name="free_title">Photo %1$d of %2$d</string>
+    <string name="free_title_empty">Your poses</string>
+    <string name="free_room">%1$d more allowed</string>
+    <string name="free_room_full">That\'s the most</string>
+    <string name="free_retake">Retake</string>
+    <string name="free_delete">Delete</string>
+    <string name="free_next">Take next pose</string>
+    <string name="free_first">Take a pose</string>
+    <string name="free_limit">That\'s 5 photos, the most. Delete one to take another.</string>
+    <string name="free_empty">No photos yet. Take a pose to start.</string>
+    <string name="free_preview_desc">The photo you took</string>
+    <plurals name="free_use">
+        <item quantity="one">Done, use 1 photo</item>
+        <item quantity="other">Done, use %1$d photos</item>
+    </plurals>
     <string name="free_no_person">I can\'t see you. Stand in front of the phone.</string>
     <string name="free_two_people">Only one person in the picture, please.</string>
     <string name="free_not_standing">Please stand up straight.</string>

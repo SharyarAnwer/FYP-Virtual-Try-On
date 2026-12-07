@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Live try-on: the home card, and the live screen (Quick preview: the catalogue clothes drawn on you live). -->
+<resources>
+    <string name="live_open">Live try-on</string>
+    <string name="home_live_desc">Clothes on you live, moving as you move</string>
+    <string name="live_title">Live try-on</string>
+    <string name="live_subtitle_quick">Quick preview</string>
+    <string name="live_back">Back to home</string>
+    <string name="live_switch">Switch camera</string>
+    <string name="live_snapshot">Save a picture</string>
+    <string name="live_snapshot_saved">Saved to the gallery, in the Virtual Try-On album</string>
+    <string name="live_snapshot_failed">Could not save the picture</string>
+    <string name="live_tab_tops">Tops</string>
+    <string name="live_tab_bottoms">Trousers</string>
+    <string name="live_tab_glasses">Glasses</string>
+    <string name="live_none">None</string>
+    <string name="live_hint_find">Stand where the camera can see you, head to hips</string>
+    <string name="live_hint_pick">Pick a top, trousers or glasses below</string>
+    <string name="live_note">A quick preview, drawn on you live. Tap the picture to hide the buttons.</string>
+    <string name="live_mode_quick">Quick preview</string>
+    <string name="live_mode_real">Real look</string>
+    <string name="live_subtitle_real">Real look</string>
+    <string name="live_note_real">Real look: a photo of you is dressed, then its clothes move with you. Best facing the phone, moving slowly.</string>
+
+    <!-- Real look: the status line, its button, the voice and the guidance over the picture. -->
+    <string name="lv_status_pick">Pick a top, trousers or both, then tap Dress me</string>
+    <string name="lv_status_ready">Tap Dress me, then step back so all of you is in view</string>
+    <string name="lv_status_posing">Stand back and face the phone. The photo is taken by itself.</string>
+    <string name="lv_status_dressing">Dressing you, %1$d s. Usually 20 to 40 s, longer the first time.</string>
+    <string name="lv_status_live">The clothes move with you. Hold a new pose and it is dressed again.</string>
+    <string name="lv_status_redress">Dressing this new pose…</string>
+    <string name="lv_status_failed">Could not dress you: %1$s</string>
+    <string name="lv_dress">Dress me</string>
+    <string name="lv_stop">Stop</string>
+    <string name="lv_again">Dress again</string>
+    <string name="lv_retry">Try again</string>
+    <string name="lv_say_start">Step back so I can see all of you. Face the phone, and hold your arms a little away from your body.</string>
+    <string name="lv_fix_find">Stand where I can see you</string>
+    <string name="lv_fix_feet">Step back until I can see your feet</string>
+    <string name="lv_fix_face">Face the phone</string>
+    <string name="lv_fix_arms">Hold your arms a little away from your body</string>
+    <string name="lv_fix_still">Hold still</string>
+    <string name="lv_hint_dressing">Dressing you… you can relax</string>
+    <string name="lv_say_taken">Got it. Dressing you now. It takes about half a minute.</string>
+    <string name="lv_say_ready">Here you are. Move slowly and the clothes move with you. Hold a new pose for a moment and I will dress it again.</string>
+    <string name="lv_error_slow">the engine took too long</string>
+    <string name="lv_error_no_clothes">the new clothes could not be found in the dressed photo</string>
+</resources>

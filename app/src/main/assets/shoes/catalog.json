@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "note": "Shoes for Photo and Video Try-On. type: boat | trainer | formal | heel names the shoes in the app's reasons (\"Trainers suit a casual outfit\"); another type (\"lace-up\", \"chappal\") is named by the shoe's own name. The engines go by \"describe\", not by type.",
+  "shoes": [
+    {
+      "id": "shoe_slipon_brown",
+      "name": "Brown Woven Slip-Ons",
+      "type": "trainer",
+      "picture": "shoe_slipon_brown.png",
+      "colour": {
+        "name": "brown",
+        "family": "warm"
+      },
+      "occasion": [
+        "casual"
+      ],
+      "gender": "unisex",
+      "source": "a retailer's product photo, supplied by the project owner (2026-12-06)",
+      "describe": "a pair of tan-brown woven slip-on shoes with no laces: a textured woven fabric upper in mixed tan and dark brown, elastic side panels, a smooth brown leather patch at the heel, a small orange pull tab at the back and a thick cream rubber sole with a braided pattern round its side"
+    },
+    {
+      "id": "shoe_running_white_orange",
+      "name": "White & Orange Running Shoes",
+      "type": "trainer",
+      "picture": "shoe_running_white_orange.png",
+      "colour": {
+        "name": "white",
+        "family": "neutral"
+      },
+      "occasion": [
+        "casual"
+      ],
+      "gender": "unisex",
+      "source": "a retailer's product photo, supplied by the project owner (2026-12-06)",
+      "describe": "a pair of white running shoes: a white knit mesh upper with white laces, crossed white stripes on the side outlined in thin orange lines, an orange heel panel, and a thick cushioned sole that is white along the top and toe and bright orange underneath from the middle of the foot to the heel"
+    },
+    {
+      "id": "shoe_court_green_white",
+      "name": "Green & White Leather Trainers",
+      "type": "trainer",
+      "picture": "shoe_court_green_white.png",
+      "colour": {
+        "name": "green",
+        "family": "warm"
+      },
+      "occasion": [
+        "casual",
+        "smart-casual"
+      ],
+      "gender": "unisex",
+      "source": "a retailer's product photo, supplied by the project owner (2026-12-06)",
+      "describe": "a pair of low-top leather court trainers in dark olive green and white: olive green leather at the heel, round the collar and in a wide band across the middle, white leather at the toe, a white side panel with a small green crocodile logo, white laces and a flat white rubber sole with a thin grey edge"
+    },
+    {
+      "id": "shoe_suede_taupe",
+      "name": "Taupe Suede Lace-Ups",
+      "type": "lace-up",
+      "picture": "shoe_suede_taupe.png",
+      "colour": {
+        "name": "brown",
+        "family": "warm"
+      },
+      "occasion": [
+        "casual",
+        "smart-casual"
+      ],
+      "gender": "unisex",
+      "source": "a retailer's product photo, supplied by the project owner (2026-12-06)",
+      "describe": "a pair of taupe, grey-brown suede lace-up shoes with a moccasin toe: soft matte grey-brown suede, a raised stitched seam round the top of the toe, thin light contrast stitching, short laces through two pairs of eyelets, and a thick chunky cream-beige rubber sole with deep lug ridges"
+    },
+    {
+      "id": "shoe_chappal_brown",
+      "name": "Brown Peshawari Chappals",
+      "type": "chappal",
+      "picture": "shoe_chappal_brown.png",
+      "colour": {
+        "name": "brown",
+        "family": "warm"
+      },
+      "occasion": [
+        "casual",
+        "smart-casual"
+      ],
+      "gender": "male",
+      "source": "a retailer's product photo, supplied by the project owner (2026-12-06)",
+      "describe": "a pair of rich dark chocolate-brown suede Peshawari chappals, traditional Pakistani sandals with a closed, pointed toe and open sides: the suede fully covers the toes and the front of the foot, so no toes show; two wide suede straps, edged with small punched brogue holes, cross over the top of the foot; the bare foot shows at the sides below the straps; a suede back strap with a small gold buckle; a thin dark sole with a low stacked heel"
+    }
+  ],
+  "removed": [
+    {
+      "id": "shoe_brogue_brown",
+      "name": "Brown Brogues",
+      "type": "formal",
+      "picture": "shoe_brogue_brown.png",
+      "colour": {
+        "name": "brown",
+        "family": "warm"
+      },
+      "occasion": [
+        "formal",
+        "smart-casual"
+      ],
+      "gender": "male",
+      "source": "https://pngimg.com/image/7477",
+      "describe": "a pair of very dark brown leather wingtip brogues with perforated detailing and black laces"
+    },
+    {
+      "id": "shoe_heel_red",
+      "name": "Red Heels",
+      "type": "heel",
+      "picture": "shoe_heel_red.png",
+      "colour": {
+        "name": "red",
+        "family": "warm"
+      },
+      "occasion": [
+        "formal",
+        "smart-casual"
+      ],
+      "gender": "female",
+      "source": "https://pngimg.com/image/7438",
+      "describe": "a pair of red felt pointed pumps with a dark brown crocodile trim and a tall thin stiletto heel; the person stands in them with the heels of the feet raised high off the floor, the feet arched and the stiletto heels clearly visible"
+    },
+    {
+      "id": "shoe_running_white",
+      "name": "White Running Shoes",
+      "type": "trainer",
+      "picture": "shoe_running_white.png",
+      "colour": {
+        "name": "white",
+        "family": "neutral"
+      },
+      "occasion": [
+        "casual"
+      ],
+      "gender": "unisex",
+      "source": "https://pngimg.com/image/5781",
+      "describe": "a pair of white running shoes with silver mesh, black stripes and a red heel and sole"
+    },
+    {
+      "id": "shoe_boat_red",
+      "name": "Red Boat Shoes",
+      "type": "boat",
+      "picture": "shoe_boat_red.png",
+      "colour": {
+        "name": "red",
+        "family": "warm"
+      },
+      "occasion": [
+        "casual",
+        "smart-casual"
+      ],
+      "gender": "unisex",
+      "source": "https://pngimg.com/image/7478",
+      "describe": "a pair of red suede boat shoes with white laces, white stitching and white soles"
+    }
+  ],
+  "removedNote": "Taken out of the app on 2026-12-06 at the owner's request (Red Heels, Brown Brogues; White Running Shoes, replaced by White & Orange Running Shoes; Red Boat Shoes). The app and the PC runner read only \"shoes\"; move an entry back there to offer it again. Their pictures are kept in this folder."
+}

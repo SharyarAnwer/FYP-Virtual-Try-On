@@ -57,6 +57,11 @@
             android:screenOrientation="portrait"
             tools:ignore="LockedOrientationActivity" />
         <activity
+            android:name=".phototryon.UploadCheckActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity" />
+        <activity
             android:name=".phototryon.PhotoProfileActivity"
             android:exported="false"
             android:screenOrientation="portrait"
@@ -76,6 +81,29 @@
             tools:ignore="LockedOrientationActivity" />
         <activity
             android:name=".videotryon.VideoDressActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity" />
+
+        <!-- Your own clothes: a garment the wearer photographs, dressed on their photo. -->
+        <activity
+            android:name=".ownclothes.OwnSetupActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity" />
+        <activity
+            android:name=".ownclothes.PersonCameraActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity" />
+        <activity
+            android:name=".ownclothes.GarmentCameraActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity" />
+        <activity
+            android:name=".ownclothes.OwnResultActivity"
             android:exported="false"
             android:screenOrientation="portrait"
             tools:ignore="LockedOrientationActivity" />

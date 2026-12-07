@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Video Try-On, step 2: choose a top, a bottom or both; wait; watch the dressed video. -->
+<!-- Video Try-On, step 2: choose a top, a bottom or both (and shoes, with the full-outfit engine); wait;
+     watch the dressed video. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -26,6 +27,7 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/chooseNote"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
@@ -85,6 +87,37 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
+        <!-- Shoes: only with the full-outfit engine (VACE), which can dress them; MagicTryOn cannot. -->
+        <TextView
+            android:id="@+id/shoesLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:letterSpacing="0.08"
+            android:text="@string/video_choose_shoes_label"
+            android:textAllCaps="true"
+            android:textColor="@color/home_text_hint"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <HorizontalScrollView
+            android:id="@+id/shoesScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/shoesRow"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/dressButton"
             android:layout_width="match_parent"
@@ -98,89 +131,15 @@
             app:cornerRadius="18dp" />
     </LinearLayout>
 
-    <!-- Waiting for the engine. -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/waitPanel"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:layout_marginHorizontal="24dp"
-        android:visibility="gone"
-        app:cardBackgroundColor="@color/home_card"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="0dp"
-        app:strokeColor="@color/home_card_stroke"
-        app:strokeWidth="1dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:padding="28dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/video_wait_title"
-                android:textAllCaps="true"
-                android:textColor="@color/home_text_hint"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.progressindicator.CircularProgressIndicator
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:indeterminate="true"
-                app:indicatorColor="@color/home_accent_video"
-                app:indicatorSize="64dp"
-                app:trackColor="@color/home_accent_video_soft"
-                app:trackThickness="5dp" />
-
-            <TextView
-                android:id="@+id/stageText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:gravity="center"
-                android:textColor="@color/white"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/elapsedText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:lineSpacingExtra="2dp"
-                android:textColor="@color/home_text_secondary"
-                android:textSize="14sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/retryButton"
-                android:layout_width="wrap_content"
-                android:layout_height="52dp"
-                android:layout_marginTop="18dp"
-                android:backgroundTint="@color/video_button"
-                android:paddingHorizontal="28dp"
-                android:text="@string/video_try_again"
-                android:textColor="@color/white"
-                android:visibility="gone"
-                app:cornerRadius="16dp" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <!-- The dressed video. -->
+    <!-- Waiting for the engine (4 to 5 minutes): the wearer's own clip playing, dimmed, with a light sweeping down
+         it and what is being put on; below, the real steps from the engine, a progress bar, a clock and a tip. -->
     <LinearLayout
-        android:id="@+id/resultPanel"
+        android:id="@+id/waitPanel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
         android:paddingHorizontal="16dp"
-        android:paddingTop="24dp"
+        android:paddingTop="20dp"
         android:paddingBottom="16dp"
         android:visibility="gone">
 
@@ -188,68 +147,413 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:text="@string/video_result_title"
+            android:text="@string/video_wait_title"
             android:textColor="@color/white"
-            android:textSize="26sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/waitOutfit"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/home_text_secondary"
+            android:textSize="14sp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:layout_weight="1"
             app:cardBackgroundColor="#000000"
-            app:cardCornerRadius="24dp"
+            app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/home_card_stroke"
             app:strokeWidth="1dp">
 
-            <VideoView
-                android:id="@+id/videoView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center" />
+            <FrameLayout
+                android:id="@+id/waitStage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipChildren="true">
+
+                <VideoView
+                    android:id="@+id/waitVideo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#8C000000" />
+
+                <View
+                    android:id="@+id/waitScan"
+                    android:layout_width="match_parent"
+                    android:layout_height="140dp"
+                    android:background="@drawable/bg_scan_bar" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|start"
+                    android:layout_margin="12dp"
+                    android:background="@drawable/bg_put_on_chip"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="8dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:text="@string/rw_putting_on"
+                        android:textColor="@color/home_text_secondary"
+                        android:textSize="12sp" />
+
+                    <ImageView
+                        android:id="@+id/waitTop"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_outfit_tile"
+                        android:importantForAccessibility="no"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter" />
+
+                    <ImageView
+                        android:id="@+id/waitBottom"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_outfit_tile"
+                        android:importantForAccessibility="no"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter" />
+
+                    <ImageView
+                        android:id="@+id/waitShoe"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_outfit_tile"
+                        android:importantForAccessibility="no"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/toggleButton"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="@string/video_show_original"
-            android:textColor="@color/white"
-            app:cornerRadius="16dp"
-            app:strokeColor="@color/home_card_stroke" />
+            app:cardBackgroundColor="@color/home_card"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/home_card_stroke"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/waitBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:max="1000"
+                    app:indicatorColor="@color/home_accent_video"
+                    app:trackColor="@color/home_accent_video_soft"
+                    app:trackCornerRadius="4dp"
+                    app:trackThickness="6dp" />
+
+                <TextView
+                    android:id="@+id/elapsedText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="@color/home_text_hint"
+                    android:textSize="13sp" />
+
+                <include
+                    android:id="@+id/vStepSend"
+                    layout="@layout/item_progress_step"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" />
+
+                <include
+                    android:id="@+id/vStepPrepare"
+                    layout="@layout/item_progress_step"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" />
+
+                <include
+                    android:id="@+id/vStepLoad"
+                    layout="@layout/item_progress_step"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" />
+
+                <include
+                    android:id="@+id/vStepDress"
+                    layout="@layout/item_progress_step"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" />
+
+                <include
+                    android:id="@+id/vStepMake"
+                    layout="@layout/item_progress_step"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" />
+
+                <TextView
+                    android:id="@+id/waitTip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:lineSpacingExtra="2dp"
+                    android:textColor="@color/white"
+                    android:textSize="14sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/retryButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="@color/video_button"
+                    android:text="@string/video_try_again"
+                    android:textColor="@color/white"
+                    android:visibility="gone"
+                    app:cornerRadius="16dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+
+    <!-- The dressed video: what was tried at the top; the video (with the wearer's own a drag away); its tools;
+         then Try other clothes (the same video) or New video. -->
+    <LinearLayout
+        android:id="@+id/resultPanel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp"
+        android:visibility="gone">
 
         <LinearLayout
+            android:id="@+id/resultHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/resultBack"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/vr_back"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@color/white" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/video_result_title"
+                    android:textColor="@color/white"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/resultOutfit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/home_text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/resultTop"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_outfit_tile"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:scaleType="fitCenter" />
+
+            <ImageView
+                android:id="@+id/resultBottom"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_outfit_tile"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:scaleType="fitCenter" />
+
+            <ImageView
+                android:id="@+id/resultShoe"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_outfit_tile"
+                android:importantForAccessibility="no"
+                android:padding="4dp"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- The fit check: the sizes of each garment, and whether the one picked will fit (FitCardView). -->
+        <com.shahryar.virtualtryon.FitCardView
+            android:id="@+id/fitCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:visibility="gone" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/resultCard"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
+            app:cardBackgroundColor="#000000"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/home_card_stroke"
+            app:strokeWidth="1dp">
+
+            <com.shahryar.virtualtryon.videotryon.VideoCompareView
+                android:id="@+id/resultCompare"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <!-- Full screen: the video fills the phone, edge to edge (FullscreenMode). -->
+            <ImageButton
+                android:id="@+id/videoFullscreen"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="10dp"
+                android:background="@drawable/bg_live_round"
+                android:contentDescription="@string/fs_enter"
+                android:src="@drawable/ic_fullscreen"
+                app:tint="@color/white" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/resultHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:textColor="@color/home_text_hint"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/resultTools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <include
+                android:id="@+id/toolPlay"
+                layout="@layout/item_video_tool"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_weight="1" />
+
+            <include
+                android:id="@+id/toolSlow"
+                layout="@layout/item_video_tool"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1" />
+
+            <include
+                android:id="@+id/toolCompare"
+                layout="@layout/item_video_tool"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1" />
+
+            <include
+                android:id="@+id/toolSave"
+                layout="@layout/item_video_tool"
+                android:layout_width="0dp"
+                android:layout_height="64dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/resultButtons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/otherClothesButton"
+                android:id="@+id/newVideoButton"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="52dp"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:text="@string/video_other_clothes"
+                android:text="@string/vr_new"
                 android:textColor="@color/white"
                 app:cornerRadius="16dp"
                 app:strokeColor="@color/home_card_stroke" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/newVideoButton"
+                android:id="@+id/otherClothesButton"
                 android:layout_width="0dp"
                 android:layout_height="52dp"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:backgroundTint="@color/video_button"
-                android:text="@string/video_new"
+                android:text="@string/vr_other"
                 android:textColor="@color/white"
                 app:cornerRadius="16dp" />
         </LinearLayout>
+
+        <!-- Dress again: send the video to the engine once more (the result is otherwise kept on the phone). -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/redoButton"
+            style="@style/Widget.Material3.Button.TextButton.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="4dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/cache_redo"
+            android:textColor="@color/home_text_secondary"
+            app:icon="@drawable/ic_redo"
+            app:iconTint="@color/home_text_secondary" />
     </LinearLayout>
 </FrameLayout>

@@ -19,7 +19,8 @@ import android.view.View
  * the whole screen edged and tinted in one colour - red to adjust, amber when nearly there, green
  * to hold still - the instruction in large letters, the countdown as one huge digit, and a row of
  * eight marks along the top that fill in as each view of the turn is taken. Everything is sized to
- * be read from three metres, not from arm's length.
+ * be read from three metres, not from arm's length. Before the photo, the pose wanted is drawn as a
+ * large dashed figure where the body should stand ([PoseFigure]), with the part to fix flashing.
  *
  * Drawn over the camera preview. It draws nothing that follows the body, so the preview being
  * mirrored for the front camera does not matter to it.
@@ -43,13 +44,22 @@ class CaptureOverlayView @JvmOverloads constructor(
     private val tintPaint = Paint()
     private val outlinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 3f * density
-        color = 0xCCFFFFFF.toInt()
-        pathEffect = DashPathEffect(floatArrayOf(14f * density, 10f * density), 0f)
+        strokeWidth = 4f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        color = 0xD9FFFFFF.toInt()
+        pathEffect = DashPathEffect(floatArrayOf(16f * density, 11f * density), 0f)
     }
+    private val litPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 9f * density
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val bandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99000000.toInt() }
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
-        textSize = 30f * density
+        textSize = 40f * density
         typeface = Typeface.DEFAULT_BOLD
         setShadowLayer(8f * density, 0f, 2f * density, Color.BLACK)
     }
@@ -86,14 +96,18 @@ class CaptureOverlayView @JvmOverloads constructor(
     private var views = 0
     private var taken = 0
     private var showOutline = false
+    private var lit = FigurePart.NONE
+    private var back = false
     private var flashAtMs = -FLASH_MS
 
     /**
      * Shows one frame's verdict. [level] null hides the colour (before the capture starts and after
      * it ends). [count] above 0 replaces the instruction with that digit. [taken] has one bit per
-     * view that is had, of [views] in all; 0 views hides the row of marks.
+     * view that is had, of [views] in all; 0 views hides the row of marks. [outline] draws the pose wanted,
+     * [lit] its part to fix (flashing), [back] the figure from behind.
      */
-    fun show(level: Level?, text: CharSequence, count: Int, taken: Int, views: Int, outline: Boolean, turning: Boolean = false) {
+    fun show(level: Level?, text: CharSequence, count: Int, taken: Int, views: Int, outline: Boolean, turning: Boolean = false,
+             lit: FigurePart = FigurePart.NONE, back: Boolean = false) {
         if (text != this.text) {
             this.text = text
             layout = null
@@ -104,6 +118,8 @@ class CaptureOverlayView @JvmOverloads constructor(
         this.taken = taken
         this.views = views
         this.showOutline = outline
+        this.lit = lit
+        this.back = back
         invalidate()
     }
 
@@ -139,10 +155,17 @@ class CaptureOverlayView @JvmOverloads constructor(
             canvas.drawRect(edge / 2, edge / 2, w - edge / 2, h - edge / 2, edgePaint)
         }
 
-        // Where to stand: a dashed frame the body should fill.
+        // Where and how to stand: the pose wanted, as a dashed figure the body should fill, the part to fix flashing.
         if (showOutline) {
-            scratch.set(w * 0.24f, h * 0.13f, w * 0.76f, h * 0.93f)
-            canvas.drawRoundRect(scratch, 40f * density, 40f * density, outlinePaint)
+            scratch.set(w * 0.16f, h * 0.20f, w * 0.84f, h * 0.94f)
+            val flashing = lit != FigurePart.NONE
+            if (flashing) {
+                litPaint.color = if (level == Level.NEARLY) AMBER else RED
+                val beat = (SystemClock.uptimeMillis() % 900L) / 900f
+                litPaint.alpha = (90 + 165 * (if (beat < 0.5f) beat * 2 else 2 - beat * 2)).toInt()
+            }
+            PoseFigure.draw(canvas, scratch, outlinePaint, if (flashing) lit else FigurePart.NONE, litPaint, back)
+            if (flashing) postInvalidateOnAnimation()
         }
 
         // One mark per view, filled once it is taken.
@@ -180,8 +203,12 @@ class CaptureOverlayView @JvmOverloads constructor(
             val room = (w - 2 * edge - 32f * density).toInt().coerceAtLeast(1)
             val l = layout ?: StaticLayout.Builder.obtain(text, 0, text.length, textPaint, room)
                 .setAlignment(Layout.Alignment.ALIGN_CENTER).setLineSpacing(0f, 1.05f).build().also { layout = it }
+            // On a dark band, so it reads over any room.
+            val top = edge + 36f * density
+            scratch.set(edge + 8f * density, top - 10f * density, w - edge - 8f * density, top + l.height + 10f * density)
+            canvas.drawRoundRect(scratch, 18f * density, 18f * density, bandPaint)
             canvas.save()
-            canvas.translate(edge + 16f * density, edge + 44f * density)
+            canvas.translate(edge + 16f * density, top)
             l.draw(canvas)
             canvas.restore()
         }

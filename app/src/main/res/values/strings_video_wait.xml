@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Video try-on, while the engine dresses the video: the steps (from the engine's own progress), the clock, tips. -->
+<resources>
+    <string name="vw_send">Sending your video</string>
+    <string name="vw_send_done">Video sent</string>
+    <string name="vw_prepare">Getting your video ready</string>
+    <string name="vw_prepare_detail">Finding you in each of 81 frames</string>
+    <string name="vw_load">Waking up the dressing model</string>
+    <string name="vw_load_detail">The longest wait, about a minute</string>
+    <string name="vw_dress">Dressing you</string>
+    <string name="vw_dress_detail">All the frames at once, so the clothes move with you</string>
+    <string name="vw_make">Making your video</string>
+    <string name="vw_fetch_detail">Bringing it to your phone</string>
+    <string name="vw_failed">Something went wrong</string>
+    <string name="vw_elapsed">%1$d:%2$02d · usually 4 to 5 minutes. Keep this screen open.</string>
+    <string-array name="vw_tips">
+        <item>Your clip is turned into 81 frames, and the clothes are drawn on all of them together, so they move with you.</item>
+        <item>Only the clothes are redrawn: your face, hands and the room stay as they are in your video.</item>
+        <item>When it is ready, you can switch between your video and the dressed one with one tap.</item>
+        <item>Moving slowly, facing the camera, gives the cleanest result.</item>
+        <item>Results are kept on your phone, so this outfit opens instantly next time.</item>
+        <item>A top and trousers together are dressed in the same run, one after the other.</item>
+        <item>A fitted, short-sleeved top in your video works best, like a T-shirt or polo.</item>
+    </string-array>
+</resources>

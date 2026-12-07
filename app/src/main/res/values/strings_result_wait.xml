@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photo try-on, while the engine dresses the photos: the steps, the clock and the tips. -->
+<resources>
+    <string name="rw_putting_on">Putting on</string>
+    <string name="rw_step_send">Sending your photos</string>
+    <string name="rw_step_send_done">Photos sent</string>
+    <string name="rw_step_dress">Dressing your photos</string>
+    <string name="rw_step_dress_first">The first one takes longest, while the engine starts</string>
+    <string name="rw_step_dress_count">%1$d of %2$d ready</string>
+    <string name="rw_step_ready">Ready to view</string>
+    <string name="rw_step_ready_detail">Drag across a photo to turn around</string>
+    <string name="rw_step_failed">Something went wrong</string>
+    <string name="rw_elapsed">%1$d:%2$02d · usually 1 to 3 minutes</string>
+    <string name="rw_try_again">Try again</string>
+    <string name="rc_compare">Compare with original</string>
+    <string name="rc_turn">Back to turning</string>
+    <string name="rc_before">Original</string>
+    <string name="rc_after">Dressed</string>
+    <!-- Save: the view showing, into the gallery. -->
+    <string name="rs_save">Save this view</string>
+    <string name="rs_save_title">Save this view to the gallery</string>
+    <string name="rs_save_side">Side by side: original and dressed</string>
+    <string name="rs_save_dressed">Dressed only</string>
+    <string name="rs_save_failed">Could not save the picture</string>
+    <string name="rc_hint">Drag the line to compare</string>
+    <string name="rc_dot">Photo %1$d of %2$d</string>
+    <string-array name="rw_tips">
+        <item>Each photo is dressed on its own, and appears here as soon as it is ready.</item>
+        <item>When it is done, drag left or right on the photo to turn and see every side.</item>
+        <item>Only the clothes are drawn: your face and the room stay exactly as in your photos.</item>
+        <item>Fitted clothes and good light give the sharpest results.</item>
+        <item>Results are saved on your phone, so this outfit opens instantly next time.</item>
+        <item>On the outfit screen, tap a garment to leave it out and try on just the other.</item>
+    </string-array>
+</resources>

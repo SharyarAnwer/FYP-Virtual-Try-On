@@ -13,7 +13,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.media.AudioManager
 import android.media.MediaActionSound
 import android.os.Bundle
 import android.os.SystemClock
@@ -21,8 +20,11 @@ import android.speech.tts.TextToSpeech
 import android.util.Log
 import android.util.Size
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -40,6 +42,7 @@ import com.shahryar.virtualtryon.FaceTracker
 import com.shahryar.virtualtryon.PoseDetector
 import com.shahryar.virtualtryon.R
 import com.shahryar.virtualtryon.databinding.ActivityGuidedCaptureBinding
+import com.shahryar.virtualtryon.ownclothes.clearSystemBars
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -72,6 +75,13 @@ import kotlin.math.roundToInt
  *   the frame in hand is kept as that view, with a tick. Eight held poses were too much to ask.
  * - **Looking over** the eight views, back at the phone: use them or retake them.
  *
+ * ## Free poses
+ *
+ * The other way: poses of the wearer's own, one photo at a time, up to [FreePoseGuide.MAX_PHOTOS]. Each is
+ * guided and taken by itself as the turn's front photo is; then guiding stops and the wearer, back at the
+ * phone, looks it over - keep it, retake it or delete it - and asks for the next pose, or is done. The
+ * photos are then sorted into views as uploaded ones are ([UploadSortActivity]).
+ *
  * ## Not mirrored
  *
  * The preview is mirrored, as a front camera's always is, so the wearer sees themselves as in a
@@ -79,17 +89,32 @@ import kotlin.math.roundToInt
  * shoulder is then the wearer's own left, which is what "turn to your left" is checked against,
  * and the pictures show the wearer as others see them.
  *
+ * The back camera can be used instead (Free poses screen's switch, remembered), for someone else
+ * taking the photos. Its frames and photos are the camera's picture as it is too, so nothing else
+ * changes; its preview is simply not mirrored.
+ *
  * The live try-on's [PoseDetector] and [FaceTracker] are used as they are.
  */
 class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSpeech.OnInitListener {
 
-    private enum class Phase { SETUP, GUIDING, REVIEW }
+    private enum class Phase { SETUP, FREE_READY, GUIDING, REVIEW, FREE_REVIEW }
 
     /** The guided turn (a front photo, then views picked out of one turn), or poses of the wearer's own. */
     private enum class Mode { TURN, FREE }
 
     companion object {
         private const val TAG = "VTO-Photo"
+
+        /**
+         * Ways of taking the photos shown on the first screen. The guided turn and "use my last photos" are
+         * hidden (2026-11-25, the user's call) - Free poses and Upload remain. Their code is kept: set these
+         * to true to bring them back.
+         */
+        private const val SHOW_GUIDED_TURN = false
+        private const val SHOW_USE_LAST = false
+
+        /** Photos chosen from the phone: at most this many, as Free poses. */
+        private const val MAX_UPLOAD = FreePoseGuide.MAX_PHOTOS
 
         /** The folder under the app's own files that holds each capture's pictures. */
         const val PHOTOS_DIR = "photo_tryon"
@@ -107,15 +132,12 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         /** Leaning further than this from upright, degrees, the phone cuts off feet or heads. */
         private const val MAX_TILT_DEG = 12f
 
-        /** Below this share of full media volume, the voice may not carry across a room. */
-        private const val MIN_VOLUME = 0.6f
-
         /** A new instruction is spoken once it has stood this long, ms; "hold still" waits longer. */
         private const val SETTLE_MS = 500L
         private const val HOLD_STILL_SETTLE_MS = 1500L
 
         /** The same instruction is not repeated sooner than this, ms; "turn slowly", less often still. */
-        private const val REPEAT_MS = 6000L
+        private const val REPEAT_MS = 5000L
         private const val TURN_REPEAT_MS = 14_000L
 
         /** One instruction is not cut off by the next sooner than this, ms. */
@@ -142,12 +164,15 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         private const val FACE_READINGS = 15
         private const val IRIS_A = 468
         private const val IRIS_B = 473
+
+        /** Where the camera chosen last (front or back) is kept, so the next capture opens with it. */
+        private const val PREFS = "photo_capture"
+        private const val PREF_BACK_CAMERA = "back_camera"
     }
 
     private lateinit var binding: ActivityGuidedCaptureBinding
     private lateinit var analysisExecutor: ExecutorService
     private lateinit var sensorManager: SensorManager
-    private lateinit var audioManager: AudioManager
 
     private val guide = CaptureGuide()
     private val freeGuide = FreePoseGuide()
@@ -160,15 +185,28 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
     private var spotted: List<Spotted> = emptyList()
     private var freeFrames = 0
     private var wasAmber = false
+
+    // Free poses (main thread): the photos kept so far, in order; which one is being taken (one past the end for a
+    // new one); which one is shown between photos; small pictures for the strip.
+    private val freePhotos = ArrayList<File>()
+    private var freeTarget = 0
+    private var freeSelected = 0
+    private val freeThumbs = HashMap<String, Bitmap>()
     private var poseDetector: PoseDetector? = null
     private var faceTracker: FaceTracker? = null
     private val faceReadings = ArrayList<Float>()
     @Volatile private var faceIpdMm = Float.NaN
     private var imageCapture: ImageCapture? = null
+
+    // The camera: the back one when someone else takes the photos (the user's wish, 2026-12-05), else the front.
+    private var cameraProvider: ProcessCameraProvider? = null
+    private var boundUseCases: Array<androidx.camera.core.UseCase> = emptyArray()
+    private var useBackCamera = false
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private val shutter = MediaActionSound()
     private val beeper = Beeper()
+    private val volume by lazy { FullVolume(this) }
 
     @Volatile private var phase = Phase.SETUP
     @Volatile private var sessionDir: File? = null
@@ -204,7 +242,7 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
     }
 
     /** The phone's own photo picker: no permission is needed, and only the chosen photos are shared with the app. */
-    private val photoPicker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(CaptureGuide.VIEWS)) { chosen ->
+    private val photoPicker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_UPLOAD)) { chosen ->
         if (chosen.isNotEmpty()) useUploaded(chosen)
     }
 
@@ -217,7 +255,6 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
 
         analysisExecutor = Executors.newSingleThreadExecutor()
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         tts = TextToSpeech(this, this)
         shutter.load(MediaActionSound.SHUTTER_CLICK)
         analysisExecutor.execute {
@@ -227,8 +264,34 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
 
         binding.overlay.show(null, "", 0, 0, 0, outline = true)
         binding.startButton.setOnClickListener { startGuiding(Mode.TURN) }
-        binding.freeButton.setOnClickListener { startGuiding(Mode.FREE) }
-        binding.doneButton.setOnClickListener { finishFree() }
+        binding.startButton.visibility = if (SHOW_GUIDED_TURN) View.VISIBLE else View.GONE
+        binding.freeButton.setOnClickListener { showFreeReady() }
+        binding.freeReadyStart.setOnClickListener { startGuiding(Mode.FREE) }
+        binding.freeReadyClose.setOnClickListener { showSetup() }
+        useBackCamera = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(PREF_BACK_CAMERA, false)
+        binding.cameraSwitchButton.setOnClickListener { switchCamera() }
+        binding.freeReadyPanel.clearSystemBars(top = false)
+        binding.doneButton.setOnClickListener { stopFree() }
+        binding.freeRetakeButton.setOnClickListener { startFreePhoto(freeSelected) }
+        binding.freeDeleteButton.setOnClickListener { deleteFree(freeSelected) }
+        binding.freeNextButton.setOnClickListener { startFreePhoto(freePhotos.size) }
+        binding.freeUseButton.setOnClickListener { finishFree() }
+        binding.freeReviewPanel.clearSystemBars()
+        binding.freePreviewFrame.clipToOutline = true
+        // Back: from the free poses' photos to the start; while being guided for one, back to the photos.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    phase == Phase.FREE_REVIEW || phase == Phase.FREE_READY -> showSetup()
+                    phase == Phase.GUIDING && mode == Mode.FREE -> stopFree()
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+        })
         binding.retakeButton.setOnClickListener { startGuiding() }
         binding.useButton.setOnClickListener { usePhotos() }
         binding.useLastButton.setOnClickListener { lastCapture()?.let { openProfile(it) } }
@@ -243,7 +306,7 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
         }
-        binding.useLastButton.visibility = if (lastCapture() != null) View.VISIBLE else View.GONE
+        binding.useLastButton.visibility = if (SHOW_USE_LAST && lastCapture() != null) View.VISIBLE else View.GONE
         showSetupStatus()
     }
 
@@ -251,12 +314,17 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         super.onPause()
         sensorManager.unregisterListener(this)
         tts?.stop()
-        // Leaving in the middle of a capture: come back to the start, not to a voice talking to nobody.
-        if (phase == Phase.GUIDING) showSetup()
+        // Leaving in the middle of a capture: come back to the start (or to the free poses taken), not to a voice
+        // talking to nobody.
+        if (phase == Phase.GUIDING) {
+            if (mode == Mode.FREE && freePhotos.isNotEmpty()) showFreeReview(freeSelected) else showSetup()
+        }
+        volume.restore()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        volume.restore()
         tts?.shutdown()
         shutter.release()
         beeper.release()
@@ -276,7 +344,7 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         }
         val voice = tts ?: return
         if (voice.setLanguage(Locale.US) < TextToSpeech.LANG_AVAILABLE) voice.setLanguage(Locale.getDefault())
-        voice.setSpeechRate(0.95f)
+        voice.setSpeechRate(0.85f)                       // slower: it has to carry across a room
         ttsReady = true
     }
 
@@ -284,10 +352,31 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
 
     private fun showSetup() {
         phase = Phase.SETUP
+        volume.restore()
         binding.setupPanel.visibility = View.VISIBLE
         binding.reviewPanel.visibility = View.GONE
+        binding.freeReviewPanel.visibility = View.GONE
+        binding.freeReadyPanel.visibility = View.GONE
         binding.doneButton.visibility = View.GONE
         binding.overlay.show(null, "", 0, 0, 0, outline = true)
+    }
+
+    /**
+     * Free poses chosen, at the phone: the camera in view, and at the bottom the checks (phone upright, volume,
+     * face measured), the pose rules and Start. The checks guide; Start always works.
+     */
+    private fun showFreeReady() {
+        if (!hasCameraPermission()) {
+            cameraPermission.launch(Manifest.permission.CAMERA)
+            return
+        }
+        phase = Phase.FREE_READY
+        binding.setupPanel.visibility = View.GONE
+        binding.reviewPanel.visibility = View.GONE
+        binding.freeReviewPanel.visibility = View.GONE
+        binding.doneButton.visibility = View.GONE
+        binding.freeReadyPanel.visibility = View.VISIBLE
+        binding.overlay.show(null, "", 0, 0, 0, outline = false)
         showSetupStatus()
     }
 
@@ -306,7 +395,13 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         }
         sessionDir = dir
         synchronized(guide) { guide.restart() }
-        synchronized(freeGuide) { freeGuide.restart() }
+        if (chosen == Mode.FREE) {
+            freePhotos.clear()
+            freeThumbs.clear()
+            freeSelected = 0
+            startFreePhoto(0)
+            return
+        }
         wasAmber = false
         pendingKey = null
         spokenKey = null
@@ -315,9 +410,11 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         helpSaidAtMs = now
         binding.setupPanel.visibility = View.GONE
         binding.reviewPanel.visibility = View.GONE
-        binding.doneButton.visibility = if (chosen == Mode.FREE) View.VISIBLE else View.GONE
+        binding.freeReadyPanel.visibility = View.GONE
+        binding.doneButton.visibility = View.GONE
         phase = Phase.GUIDING
-        say(getString(if (chosen == Mode.FREE) R.string.free_start else R.string.capture_voice_start), key = null)
+        volume.raise()                                   // full volume while the wearer is across the room
+        say(getString(R.string.capture_voice_start), key = null)
         quietUntilMs = now + 3500
     }
 
@@ -344,12 +441,11 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
     private fun renderFree(g: FreeGuidance) {
         if (phase != Phase.GUIDING || mode != Mode.FREE) return
         val now = SystemClock.uptimeMillis()
-        val takenBits = (1 shl g.taken) - 1
+        val takenBits = (1 shl freePhotos.size) - 1
         val text = when {
             g.verdict != null -> problemWords(g.verdict)
-            g.samePose -> getString(R.string.free_same_pose)
             g.level == Level.NEARLY -> getString(R.string.free_hold)
-            g.count == 0 -> getString(R.string.capture_taking)
+            g.level == Level.READY && g.count == 0 -> getString(R.string.capture_taking)
             else -> ""
         }
         binding.overlay.show(g.level, text, g.count, takenBits, FreePoseGuide.MAX_PHOTOS, outline = false)
@@ -367,12 +463,12 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         }
         lastCount = 0
         if (g.capture) {
-            takeFreePhoto(g.taken)
+            takeFreePhoto()
             return
         }
         if (amber) return
 
-        val key = g.verdict?.problem?.name ?: if (g.samePose) "same" else return
+        val key = g.verdict?.problem?.name ?: return
         if (key != pendingKey) {
             pendingKey = key
             pendingSinceMs = now
@@ -398,35 +494,70 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
     private fun heldName(label: String?): String = resources.getStringArray(R.array.holdable_names)
         .map { it.split('|') }.firstOrNull { it[0] == label }?.get(1) ?: (label ?: "")
 
-    /** A free pose's photo, full size, kept under the order it was taken in; the view it is in is decided later. */
-    private fun takeFreePhoto(index: Int) {
+    /** Guides the wearer for one free pose: photo [target] - a new one at the end, or one being retaken. */
+    private fun startFreePhoto(target: Int) {
+        if (target >= FreePoseGuide.MAX_PHOTOS) return
+        freeTarget = target
+        synchronized(freeGuide) { freeGuide.restart() }
+        wasAmber = false
+        pendingKey = null
+        spokenKey = null
+        lastCount = 0
+        val now = SystemClock.uptimeMillis()
+        helpSaidAtMs = now
+        binding.setupPanel.visibility = View.GONE
+        binding.reviewPanel.visibility = View.GONE
+        binding.freeReviewPanel.visibility = View.GONE
+        binding.freeReadyPanel.visibility = View.GONE
+        binding.doneButton.visibility = View.VISIBLE
+        phase = Phase.GUIDING
+        volume.raise()                                   // full volume while the wearer is across the room
+        val words = when {
+            target < freePhotos.size -> R.string.free_start_retake
+            target == 0 -> R.string.free_start
+            else -> R.string.free_start_next
+        }
+        say(getString(words), key = null)
+        quietUntilMs = now + 3500
+    }
+
+    /** Stop pressed while being guided: back to the photos taken, or to the start if there are none. */
+    private fun stopFree() {
+        tts?.stop()
+        synchronized(freeGuide) { freeGuide.restart() }
+        if (freePhotos.isEmpty()) showSetup() else showFreeReview(freeSelected)
+    }
+
+    /** A free pose's photo, full size; it goes in the list (or replaces the one retaken) once saved. */
+    private fun takeFreePhoto() {
         val capture = imageCapture
         val dir = sessionDir
         if (capture == null || dir == null) {
             synchronized(freeGuide) { freeGuide.onCaptureFailed() }
             return
         }
-        capture.takePicture(ImageCapture.OutputFileOptions.Builder(UploadSortActivity.pickFile(dir, index)).build(),
+        val file = File(dir, "free_${System.currentTimeMillis()}.jpg")
+        capture.takePicture(ImageCapture.OutputFileOptions.Builder(file).build(),
             ContextCompat.getMainExecutor(this), object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) {
-                    if (isDestroyed || phase != Phase.GUIDING) return
+                    if (isDestroyed || phase != Phase.GUIDING || mode != Mode.FREE) {
+                        file.delete()
+                        return
+                    }
                     shutter.play(MediaActionSound.SHUTTER_CLICK)
                     binding.overlay.flash()
-                    val (taken, done) = synchronized(freeGuide) {
-                        freeGuide.onCaptured()
-                        freeGuide.taken to freeGuide.done
-                    }
-                    beeper.progress(taken)
-                    if (done) {
-                        beeper.done()
-                        say(getString(R.string.free_all_done), key = null)
-                        finishFree()
+                    synchronized(freeGuide) { freeGuide.onCaptured() }
+                    if (freeTarget < freePhotos.size) {
+                        val old = freePhotos[freeTarget]
+                        freeThumbs.remove(old.path)
+                        old.delete()
+                        freePhotos[freeTarget] = file
                     } else {
-                        say(getString(R.string.free_taken, taken), key = "same")
-                        pendingKey = spokenKey
-                        pendingSinceMs = SystemClock.uptimeMillis()
-                        quietUntilMs = pendingSinceMs + AFTER_PHOTO_QUIET_MS / 2
+                        freePhotos += file
                     }
+                    beeper.done()
+                    say(getString(R.string.free_taken), key = null)
+                    showFreeReview(freeTarget)
                 }
 
                 override fun onError(e: ImageCaptureException) {
@@ -437,13 +568,119 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
             })
     }
 
-    /** The free poses taken so far go on to be sorted into views and checked, as uploaded photos are. */
+    /** Between free poses, back at the phone: photo [select] shown large, the strip of all five slots, what next. */
+    private fun showFreeReview(select: Int) {
+        phase = Phase.FREE_REVIEW
+        binding.overlay.show(null, "", 0, 0, 0, outline = false)
+        binding.doneButton.visibility = View.GONE
+        binding.setupPanel.visibility = View.GONE
+        binding.reviewPanel.visibility = View.GONE
+        binding.freeReviewPanel.visibility = View.VISIBLE
+        freeSelected = select.coerceIn(0, (freePhotos.size - 1).coerceAtLeast(0))
+        renderFreeReview()
+    }
+
+    private fun renderFreeReview() {
+        val max = FreePoseGuide.MAX_PHOTOS
+        val n = freePhotos.size
+        val has = n > 0
+        binding.freeTitle.text = if (has) getString(R.string.free_title, freeSelected + 1, max) else getString(R.string.free_title_empty)
+        binding.freeRoom.text = if (n < max) getString(R.string.free_room, max - n) else getString(R.string.free_room_full)
+        binding.freePreview.visibility = if (has) View.VISIBLE else View.GONE
+        binding.freeEmpty.visibility = if (has) View.GONE else View.VISIBLE
+        binding.freeEditRow.visibility = if (has) View.VISIBLE else View.INVISIBLE
+        binding.freeNextButton.visibility = if (n < max) View.VISIBLE else View.GONE
+        binding.freeNextButton.setText(if (has) R.string.free_next else R.string.free_first)
+        binding.freeLimit.visibility = if (n < max) View.GONE else View.VISIBLE
+        binding.freeUseButton.visibility = if (has) View.VISIBLE else View.GONE
+        binding.freeUseButton.text = resources.getQuantityString(R.plurals.free_use, n, n)
+        buildFreeStrip()
+        binding.freePreview.setImageDrawable(null)
+        if (has) {
+            val file = freePhotos[freeSelected]
+            analysisExecutor.execute {
+                val big = Photos.loadUpright(file, 1400)
+                runOnUiThread {
+                    if (!isDestroyed && phase == Phase.FREE_REVIEW && freePhotos.getOrNull(freeSelected) == file) {
+                        binding.freePreview.setImageBitmap(big)
+                    }
+                }
+            }
+        }
+    }
+
+    /** The five slots: each photo taken (tap to look at it), the one shown outlined; then dashed empty slots. */
+    private fun buildFreeStrip() {
+        val strip = binding.freeStrip
+        strip.removeAllViews()
+        val d = resources.displayMetrics.density
+        for (i in 0 until FreePoseGuide.MAX_PHOTOS) {
+            val slot = FrameLayout(this)
+            val params = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+            if (i > 0) params.marginStart = (8 * d).roundToInt()
+            val file = freePhotos.getOrNull(i)
+            if (file != null) {
+                slot.setBackgroundResource(R.drawable.bg_free_thumb)
+                slot.clipToOutline = true
+                val picture = ImageView(this).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    contentDescription = getString(R.string.free_title, i + 1, FreePoseGuide.MAX_PHOTOS)
+                }
+                slot.addView(picture, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                if (i == freeSelected) slot.foreground = ContextCompat.getDrawable(this, R.drawable.bg_free_thumb_on)
+                slot.setOnClickListener {
+                    freeSelected = i
+                    renderFreeReview()
+                }
+                val cached = freeThumbs[file.path]
+                if (cached != null) picture.setImageBitmap(cached) else analysisExecutor.execute {
+                    val small = Photos.loadUpright(file, 240) ?: return@execute
+                    runOnUiThread {
+                        freeThumbs[file.path] = small
+                        if (!isDestroyed) picture.setImageBitmap(small)
+                    }
+                }
+            } else {
+                slot.setBackgroundResource(R.drawable.bg_free_thumb_empty)
+                if (i == freePhotos.size) {                  // the next free slot: a "+" that takes the next pose
+                    slot.addView(TextView(this).apply {
+                        text = "+"
+                        textSize = 22f
+                        setTextColor(ContextCompat.getColor(this@GuidedCaptureActivity, R.color.home_text_secondary))
+                        gravity = android.view.Gravity.CENTER
+                    }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                    slot.contentDescription = getString(R.string.free_next)
+                    slot.setOnClickListener { startFreePhoto(freePhotos.size) }
+                }
+            }
+            strip.addView(slot, params)
+        }
+    }
+
+    /** Removes photo [index]; the ones after it move up. */
+    private fun deleteFree(index: Int) {
+        val file = freePhotos.getOrNull(index) ?: return
+        freePhotos.removeAt(index)
+        freeThumbs.remove(file.path)
+        file.delete()
+        showFreeReview(minOf(index, freePhotos.size - 1))
+    }
+
+    /** Done: the free poses, in order, go on to be sorted into views and checked, as uploaded photos are. */
     private fun finishFree() {
         val dir = sessionDir
-        val taken = synchronized(freeGuide) { freeGuide.taken }
+        val photos = ArrayList(freePhotos)
+        freePhotos.clear()
+        freeThumbs.clear()
         showSetup()
-        if (dir == null || taken == 0) return
-        startActivity(Intent(this, UploadSortActivity::class.java).putExtra(UploadSortActivity.EXTRA_DIR, dir.absolutePath))
+        if (dir == null || photos.isEmpty()) return
+        for ((i, file) in photos.withIndex()) {
+            val pick = UploadSortActivity.pickFile(dir, i)
+            if (!file.renameTo(pick)) file.copyTo(pick, overwrite = true)
+        }
+        // Already guided and looked over: the check screen only shows itself if none faces the camera.
+        startActivity(Intent(this, UploadCheckActivity::class.java).putExtra(UploadCheckActivity.EXTRA_DIR, dir.absolutePath)
+            .putExtra(UploadCheckActivity.EXTRA_AUTO, true))
     }
 
     private fun showReview() {
@@ -483,7 +720,8 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
 
     /** Says how to choose the photos, then opens the picker. */
     private fun askForPhotos() {
-        android.app.AlertDialog.Builder(this).setTitle(R.string.capture_upload_title).setMessage(R.string.capture_upload_steps)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.OwnDialog)
+            .setTitle(R.string.capture_upload_title).setMessage(R.string.capture_upload_steps)
             .setPositiveButton(R.string.capture_upload_choose) { _, _ ->
                 photoPicker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
@@ -503,7 +741,7 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         analysisExecutor.execute {
             val saved = try {
                 var kept = 0
-                for (uri in chosen) {
+                for (uri in chosen.take(MAX_UPLOAD)) {
                     val raw = File(dir, "incoming.raw")
                     contentResolver.openInputStream(uri)?.use { input -> raw.outputStream().use { input.copyTo(it) } }
                     val upright = Photos.loadUpright(raw, 1600)
@@ -519,7 +757,7 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
             }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
-                if (saved) startActivity(Intent(this, UploadSortActivity::class.java).putExtra(UploadSortActivity.EXTRA_DIR, dir.absolutePath)) else {
+                if (saved) startActivity(Intent(this, UploadCheckActivity::class.java).putExtra(UploadCheckActivity.EXTRA_DIR, dir.absolutePath)) else {
                     dir.deleteRecursively()
                     Toast.makeText(this, R.string.capture_upload_failed, Toast.LENGTH_LONG).show()
                 }
@@ -540,29 +778,64 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             try {
-                val provider = future.get()
-                val preview = Preview.Builder().build().also { it.surfaceProvider = binding.previewView.surfaceProvider }
-                val analysis = ImageAnalysis.Builder()
-                    .setResolutionSelector(ResolutionSelector.Builder()
-                        .setResolutionStrategy(ResolutionStrategy(FRAME_SIZE, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build())
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
-                    .build()
-                analysis.setAnalyzer(analysisExecutor, ::analyze)
-                val capture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
-                // Not unbindAll(): the live try-on's own camera use is left bound, so it comes back when this screen closes.
-                provider.bindToLifecycle(this, CameraSelector.DEFAULT_FRONT_CAMERA, preview, analysis, capture)
-                imageCapture = capture
+                cameraProvider = future.get()
+                bindCamera()
             } catch (e: Exception) {
                 Log.e(TAG, "Camera could not be started", e)
             }
         }, ContextCompat.getMainExecutor(this))
     }
 
+    /**
+     * Binds the preview, the frames for the pose model and the photo taker to the chosen camera, front or back.
+     * Either way the frames and the photos are the camera's picture as it is, not mirrored, so the pose model and
+     * the turns work the same; only the front camera's preview is mirrored (PreviewView does that itself).
+     */
+    private fun bindCamera() {
+        val provider = cameraProvider ?: return
+        val hasBack = runCatching { provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) }.getOrDefault(false)
+        val hasFront = runCatching { provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) }.getOrDefault(false)
+        val back = (useBackCamera && hasBack) || !hasFront
+        try {
+            val preview = Preview.Builder().build().also { it.surfaceProvider = binding.previewView.surfaceProvider }
+            val analysis = ImageAnalysis.Builder()
+                .setResolutionSelector(ResolutionSelector.Builder()
+                    .setResolutionStrategy(ResolutionStrategy(FRAME_SIZE, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build())
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+                .build()
+            analysis.setAnalyzer(analysisExecutor, ::analyze)
+            val capture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).build()
+            // Not unbindAll(): the live try-on's own camera use is left bound, so it comes back when this screen
+            // closes. Only this screen's own uses are let go before binding to the other camera.
+            if (boundUseCases.isNotEmpty()) provider.unbind(*boundUseCases)
+            provider.bindToLifecycle(this,
+                if (back) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA,
+                preview, analysis, capture)
+            boundUseCases = arrayOf(preview, analysis, capture)
+            imageCapture = capture
+        } catch (e: Exception) {
+            Log.e(TAG, "Camera could not be started", e)
+        }
+        useBackCamera = back
+        binding.cameraSwitchButton.visibility = if (hasBack && hasFront) View.VISIBLE else View.GONE
+        binding.cameraSwitchButton.setText(if (back) R.string.camera_use_front else R.string.camera_use_back)
+        binding.cameraSwitchButton.contentDescription =
+            getString(if (back) R.string.camera_switch_to_front else R.string.camera_switch_to_back)
+        showSetupStatus()
+    }
+
+    /** Front to back camera or back to front, kept for next time. */
+    private fun switchCamera() {
+        useBackCamera = !useBackCamera
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(PREF_BACK_CAMERA, useBackCamera).apply()
+        bindCamera()
+    }
+
     /** Runs on [analysisExecutor]: one frame through the pose model and the guide. */
     private fun analyze(imageProxy: ImageProxy) {
         try {
-            if (phase == Phase.SETUP && faceIpdMm.isNaN()) measureFace(toUpright(imageProxy))
+            if ((phase == Phase.SETUP || phase == Phase.FREE_READY) && faceIpdMm.isNaN()) measureFace(toUpright(imageProxy))
             if (phase != Phase.GUIDING) return
             if (mode == Mode.FREE) {
                 analyzeFree(toUpright(imageProxy))
@@ -676,8 +949,8 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         val now = SystemClock.uptimeMillis()
         val text = if (g.prompt == Prompt.COUNTING && g.count == 0) getString(R.string.capture_taking) else words(g.prompt)
         val turning = g.taken != 0
-        binding.overlay.show(g.level, text, g.count, g.taken, CaptureGuide.VIEWS, outline = g.taken == 0 && g.level == Level.ADJUST,
-            turning = turning)
+        binding.overlay.show(g.level, text, g.count, g.taken, CaptureGuide.VIEWS, outline = g.taken == 0 && g.level != Level.READY,
+            turning = turning, lit = if (g.taken == 0) PoseFigure.partFor(g.prompt) else FigurePart.NONE)
         binding.debugText.text = if (g.turnDeg.isNaN()) "no body" else
             String.format(Locale.US, "turn %.0f°  fill %.2f  %s", g.turnDeg, g.fill, g.prompt.name.lowercase(Locale.US))
 
@@ -753,6 +1026,7 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
         Prompt.FACE_PHONE -> R.string.capture_face_phone
         Prompt.LOOK_AHEAD -> R.string.capture_look_at_phone
         Prompt.STAND_STRAIGHT -> R.string.capture_stand_straight
+        Prompt.TURN_AROUND -> R.string.capture_turn_around
         Prompt.ARMS_OUT -> R.string.capture_arms_out
         Prompt.ARMS_DOWN -> R.string.capture_arms_down
         Prompt.FEET_APART -> R.string.capture_feet_apart
@@ -809,7 +1083,7 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
             gravityPrimed = true
         }
         val now = SystemClock.uptimeMillis()
-        if (phase == Phase.SETUP && now - statusShownAtMs > 300) {
+        if (phase == Phase.FREE_READY && now - statusShownAtMs > 300) {
             statusShownAtMs = now
             showSetupStatus()
         }
@@ -817,30 +1091,58 @@ class GuidedCaptureActivity : AppCompatActivity(), SensorEventListener, TextToSp
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
-    /** The setup card's three lines: is the phone upright, is the volume up, is the face measured. */
+    /**
+     * The "Before you start" card: each check a row with a tick (done) or a "!" (still to do), what it is in
+     * words and what to do, and a summary at the top ("2 of 3 ready", then "All set" with the card edged green).
+     * Colour is only a help: the icon and the words say it on their own.
+     */
     private fun showSetupStatus() {
-        if (!::binding.isInitialized || phase != Phase.SETUP) return
-        val good = CaptureOverlayView.GREEN
-        val bad = CaptureOverlayView.AMBER
+        if (!::binding.isInitialized || phase != Phase.FREE_READY) return
+        var upright = false
         if (gravityPrimed) {
             // Upright in the hand or on a stand, the pull of gravity runs down the phone's long side.
             val length = hypot(hypot(gravity[0], gravity[1]), gravity[2]).coerceAtLeast(1e-3f)
             val offUpright = Math.toDegrees(acos((gravity[1] / length).coerceIn(-1f, 1f)).toDouble()).toFloat()
-            val upright = offUpright <= MAX_TILT_DEG
-            binding.tiltStatus.setTextColor(if (upright) good else bad)
-            binding.tiltStatus.text = when {
-                upright -> getString(R.string.capture_tilt_ok)
-                abs(gravity[0]) > abs(gravity[2]) -> getString(R.string.capture_tilt_sideways)
-                gravity[2] > 0 -> getString(R.string.capture_tilt_back, offUpright.roundToInt())
-                else -> getString(R.string.capture_tilt_forward, offUpright.roundToInt())
-            }
+            upright = offUpright <= MAX_TILT_DEG
+            setCheck(binding.tiltRow, upright,
+                getString(if (upright) R.string.check_tilt_done else R.string.check_tilt_todo),
+                when {
+                    upright -> getString(R.string.check_tilt_done_detail)
+                    abs(gravity[0]) > abs(gravity[2]) -> getString(R.string.check_tilt_sideways)
+                    gravity[2] > 0 -> getString(R.string.check_tilt_back, offUpright.roundToInt())
+                    else -> getString(R.string.check_tilt_forward, offUpright.roundToInt())
+                })
+        } else {
+            setCheck(binding.tiltRow, false, getString(R.string.check_tilt_todo), getString(R.string.check_tilt_waiting))
         }
-        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        val loud = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max >= MIN_VOLUME
-        binding.volumeStatus.setTextColor(if (loud) good else bad)
-        binding.volumeStatus.setText(if (loud) R.string.capture_volume_ok else R.string.capture_volume_low)
+        // The volume is turned to full when guiding starts (FullVolume): nothing to do, so it is always ticked.
+        setCheck(binding.volumeRow, true, getString(R.string.check_volume_title), getString(R.string.check_volume_detail))
         val measured = !faceIpdMm.isNaN()
-        binding.faceStatus.setTextColor(if (measured) good else bad)
-        binding.faceStatus.setText(if (measured) R.string.capture_face_measured else R.string.capture_face_measuring)
+        // With the back camera the wearer cannot look at the screen: the phone is brought up to their face.
+        setCheck(binding.faceRow, measured,
+            getString(when {
+                measured -> R.string.check_face_done
+                useBackCamera -> R.string.check_face_todo_back
+                else -> R.string.check_face_todo
+            }),
+            getString(when {
+                measured -> R.string.check_face_done_detail
+                useBackCamera -> R.string.check_face_todo_back_detail
+                else -> R.string.check_face_todo_detail
+            }))
+
+        val done = listOf(upright, true, measured).count { it }
+        val all = done == 3
+        binding.checksSummary.text = if (all) getString(R.string.checks_all_set) else getString(R.string.checks_count, done, 3)
+        binding.checksSummary.setBackgroundResource(if (all) R.drawable.bg_own_badge_ok else R.drawable.bg_own_badge_warn)
+        binding.checksSummary.setTextColor(ContextCompat.getColor(this, if (all) R.color.own_ok else R.color.own_warn))
+        binding.checksCard.strokeColor = ContextCompat.getColor(this, if (all) R.color.own_ok else R.color.home_card_stroke)
+    }
+
+    private fun setCheck(row: com.shahryar.virtualtryon.databinding.ItemCheckRowBinding, done: Boolean, title: String, detail: String) {
+        row.checkIcon.setImageResource(if (done) R.drawable.ic_check_done else R.drawable.ic_check_todo)
+        row.checkTitle.text = title
+        row.checkDetail.text = detail
+        row.root.contentDescription = (if (done) "Done: " else "To do: ") + title + ". " + detail
     }
 }

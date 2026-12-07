@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full screen for a try-on result (FullscreenMode). -->
+<resources>
+    <string name="fs_enter">Full screen</string>
+    <string name="fs_exit">Leave full screen</string>
+</resources>

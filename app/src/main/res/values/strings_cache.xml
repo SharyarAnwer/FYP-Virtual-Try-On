@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Try-on results kept on the phone (TryOnCache), and Dress again. -->
+<resources>
+    <string name="cache_redo">Dress again</string>
+    <string name="cache_redo_title">Dress again?</string>
+    <string name="cache_redo_photo">This outfit is already saved on your phone. Dressing it again sends your photos to the try-on engine once more and uses engine credit.</string>
+    <string name="cache_redo_video">This outfit is already saved on your phone. Dressing it again sends your video to the try-on engine once more and uses engine credit.</string>
+    <string name="cache_redo_go">Dress again</string>
+    <string name="cache_redo_keep">Keep this one</string>
+</resources>

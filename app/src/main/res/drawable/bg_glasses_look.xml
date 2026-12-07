@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The 3D / 2D look switch in the Glasses try-on top bar: a dark see-through pill, ringed in the accent. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/home_ripple">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="18dp" />
+            <solid android:color="#80000000" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/home_accent_glasses" />
+        </shape>
+    </item>
+</ripple>

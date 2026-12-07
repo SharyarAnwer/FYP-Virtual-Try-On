@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Video try-on with the full-outfit engine (FLUX.2 key frames + Wan2.1-VACE): shoes too, and its own steps. Used
+     only when the build has its address (local.properties "outfitVideoEngine"); otherwise the MagicTryOn texts. -->
+<resources>
+    <string name="video_choose_shoes_label">Shoes</string>
+    <string name="video_choose_note_outfit">A top, a bottom and shoes: any of them.</string>
+    <string name="vw_keys">Dressing the key frames</string>
+    <string name="vw_keys_detail">One frame of you dressed at photo quality, the model for all the others</string>
+    <string name="vw_video">Dressing the whole video</string>
+    <string name="vw_video_detail">All 81 frames together, so the clothes move with you</string>
+    <string name="vw_elapsed_outfit">%1$d:%2$02d · usually 6 to 8 minutes. Keep this screen open.</string>
+    <string-array name="vw_tips_outfit">
+        <item>First one frame of you is dressed at photo quality, then every other frame is drawn to match it.</item>
+        <item>Only the clothes and shoes are redrawn: your face, hands and the room stay as they are in your video.</item>
+        <item>If you turn round, your back is dressed too, so the back of the clothes is right.</item>
+        <item>When it is ready, you can compare it with your own video.</item>
+        <item>Moving slowly, and facing the camera at the start, gives the cleanest result.</item>
+        <item>Results are kept on your phone, so this outfit opens instantly next time.</item>
+        <item>Very fine textures, like a waffle knit, can look smoother in a video than in a photo.</item>
+    </string-array>
+</resources>

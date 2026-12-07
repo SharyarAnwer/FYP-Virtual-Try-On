@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "How to stand", shown before a guided photo (Photo try-on and Your own clothes), beside the animated figure. -->
+<resources>
+    <string name="pose_how_title">How to stand</string>
+    <string name="pose_tip_face">Face the phone and stand up straight</string>
+    <string name="pose_tip_back">Turn your back to the phone and stand up straight</string>
+    <string name="pose_tip_arms">Arms a little away from your body: hands not touching your legs</string>
+    <string name="pose_tip_feet">Feet about hip-width apart</string>
+    <string name="pose_tip_distance">About 3 big steps back, so all of you fits</string>
+    <string name="wear_tip">Wear a fitted, short-sleeved top that isn\'t long, like a T-shirt or polo.</string>
+    <string name="wear_tip_why">Long sleeves, open collars and long shirts can show through the new clothes.</string>
+    <string name="pose_figure_desc">A figure standing straight, arms a little away from the body, feet apart</string>
+    <string name="capture_volume_auto">I\'ll turn the volume to full while I guide you</string>
+</resources>

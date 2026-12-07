@@ -1,8 +1,18 @@
 package com.shahryar.virtualtryon
 
 import android.Manifest
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -13,7 +23,14 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import android.util.Range
+import android.text.TextUtils
+import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,6 +58,7 @@ import java.nio.ByteOrder
 import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 /**
  * M1 — pose detection over the live camera stream.
@@ -52,6 +70,30 @@ class MainActivity : AppCompatActivity() {
 
     private companion object {
         const val TAG = "VTO"
+        /** Where the Glasses try-on look (3D or the simple drawing) is remembered. */
+        const val GLASSES_PREFS = "glasses"
+        const val GLASSES_3D = "look3d"
+        /** How often Live try-on's fit check is brought up to date, ms. */
+        const val LIVE_FIT_MS = 700L
+
+        /**
+         * Live try-on's second mode is Live AI (every picture dressed by the AI, LiveAi) in place of Real look (a
+         * dressed photo cut into parts moved with the body, RealLook - kept, but off: the supervisor found it broken).
+         */
+        const val LIVE_AI = true
+
+        /**
+         * Live AI shows the camera live with the AI-worn clothes kept on the body (smooth, option 2) - or, false,
+         * each AI picture whole, full screen (the first version: it looked like a slideshow).
+         */
+        const val LIVE_AI_SMOOTH = true
+
+        /** Live AI sends a frame only when the body moves slower than this, shoulder widths a second (no blur). */
+        const val LIVE_AI_STILL = 0.6f
+
+        /** Live AI: the camera meters its exposure on the body this often, and brightens by this much (EV). */
+        const val LIVE_AI_METER_MS = 1400L
+        const val LIVE_AI_EV = 0.5
         const val STATS_INTERVAL_MS = 250L
         const val PERF_LOG_INTERVAL_MS = 2000L
 
@@ -164,6 +206,69 @@ class MainActivity : AppCompatActivity() {
     private var selectedBottom = -1
 
     @Volatile private var garmentCount = 0
+
+    // --- Live try-on (Quick preview): the clothes drawn on the wearer live, picked from a row at the bottom.
+    private enum class LiveTab { TOPS, BOTTOMS, GLASSES }
+
+    /** Live try-on is open: the home cards hidden, the live top bar and picker shown. UI thread only. */
+    private var liveMode = false
+    private var liveTab = LiveTab.TOPS
+
+    // The fit check in Live try-on: the wearer measured live (to their height), Photo try-on's measurements
+    // while that is not ready, and what is shown, so the line is only rebuilt when it changes.
+    private val liveFit = LiveFitMeter()
+    @Volatile private var liveFitHeight: Float? = null
+    private var liveSavedBody: FitBody? = null
+    private var liveFitShown: String? = null
+    private val liveFitTick = object : Runnable {
+        override fun run() {
+            if (!liveMode) return
+            renderLiveFit()
+            if (realMode && LIVE_AI && liveAi.active && SystemClock.uptimeMillis() - meteredAt > LIVE_AI_METER_MS) meterOnBody()
+            binding.liveFit.postDelayed(this, LIVE_FIT_MS)
+        }
+    }
+    /** The live buttons hidden by a tap on the picture, for a clear look. */
+    private var liveChromeHidden = false
+    /** Small pictures for the picker, by garment id (decoded once, off the UI and camera threads). */
+    private val liveThumbs = mutableMapOf<String, Bitmap?>()
+    private val thumbExecutor = Executors.newSingleThreadExecutor()
+    private val leaveLive = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closeLive()
+    }
+
+    // --- Glasses try-on: frames on the face live, ranked by the face shape (measured here) with "Suits you".
+
+    /** Glasses try-on is open: the home cards hidden, its face card and frames shown. UI thread only. */
+    private var glassesMode = false
+    private var glassesChromeHidden = false
+    /** The pairs in the order shown (best for the face first), as indexes into [glassesPairs]; [0] alone is the
+     *  built-in pair when there is no catalogue. */
+    private var glassesOrder: List<Int> = emptyList()
+    /** The pairs whose frame shape suits the profile's face shape. */
+    private var glassesSuit: Set<Int> = emptySet()
+    private val frameIcons = HashMap<Int, Bitmap>()
+    /** While measuring: what to tell the wearer, and how far it has got (percent). */
+    private var glassesMeasurePrompt: String? = null
+    private var glassesMeasureProgress = 0
+    private val leaveGlasses = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closeGlasses()
+    }
+
+    /** Real look (a dressed photo of the wearer, moving with them) rather than Quick preview. UI thread only. */
+    private var realMode = false
+    private lateinit var realLook: RealLook
+
+    // Live AI: the controller, which of the two picture views holds the newest, the newest, and whether it is shown
+    // (the analysis thread then feeds the small live camera).
+    private lateinit var liveAi: LiveAi
+    /** The camera as bound, for Live AI's exposure on the body. */
+    private var camera: androidx.camera.core.Camera? = null
+    private var meteredAt = 0L
+    private var aiNewestOnFront = false
+    private var aiPicture: Bitmap? = null
+    @Volatile private var liveAiShowing = false
+    private var thumbCount = 0
     @Volatile private var activeDelegate = "loading"
     @Volatile private var masksActive = false
 
@@ -191,6 +296,9 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // The glasses with real materials, by the 3D engine; it starts the first time glasses are worn.
+        if (GlassesScene.ENABLED) binding.overlayView.glassesScene = GlassesScene(binding.glassesView)
+        binding.overlayView.glassesIn3D = getSharedPreferences(GLASSES_PREFS, MODE_PRIVATE).getBoolean(GLASSES_3D, true)
 
         // OverlayView reproduces this scale type when mapping landmarks. Set explicitly rather
         // than relying on the default, because the two have to agree.
@@ -207,6 +315,20 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.homePanel) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.updatePadding(left = homeSide + bars.left, right = homeSide + bars.right, bottom = homeBottom + bars.bottom)
+            insets
+        }
+
+        // Live try-on's bars: the status bar's height above the top one, the navigation bar's below the picker.
+        val liveTop = binding.liveTopBar.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(binding.liveTopBar) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.updatePadding(top = liveTop + bars.top)
+            insets
+        }
+        val liveBottom = binding.livePanel.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.livePanel) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.updatePadding(left = bars.left, right = bars.right, bottom = liveBottom + bars.bottom)
             insets
         }
 
@@ -264,6 +386,67 @@ class MainActivity : AppCompatActivity() {
         binding.videoTryOnButton.setOnClickListener {
             startActivity(Intent(this, com.shahryar.virtualtryon.videotryon.VideoCaptureActivity::class.java))
         }
+        // "Your own clothes": a garment the wearer photographs, dressed on them; a screen of its own as well.
+        binding.ownClothesButton.setOnClickListener {
+            startActivity(Intent(this, com.shahryar.virtualtryon.ownclothes.OwnSetupActivity::class.java))
+        }
+        // Live try-on: the camera picture with the clothes drawn on, in this screen (the camera already runs here).
+        binding.liveTryOnButton.setOnClickListener { openLive() }
+        binding.liveBack.setOnClickListener { if (glassesMode) closeGlasses() else closeLive() }
+        // Glasses try-on: the same camera and face tracking, its own picker; the top bar is Live try-on's.
+        binding.glassesTryOnButton.setOnClickListener { openGlasses() }
+        binding.glassesFaceButton.setOnClickListener { toggleGlassesMeasure() }
+        onBackPressedDispatcher.addCallback(this, leaveGlasses)
+        val glassesBottom = binding.glassesPanel.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.glassesPanel) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.updatePadding(left = bars.left, right = bars.right, bottom = glassesBottom + bars.bottom)
+            insets
+        }
+        binding.liveSwitch.setOnClickListener { toggleLens() }
+        binding.liveSnapshot.setOnClickListener { saveSnapshot() }
+        binding.glassesLook.setOnClickListener { toggleGlassesLook() }
+        binding.liveTabTops.setOnClickListener { showLiveTab(LiveTab.TOPS) }
+        binding.liveTabBottoms.setOnClickListener { showLiveTab(LiveTab.BOTTOMS) }
+        binding.liveTabGlasses.setOnClickListener { showLiveTab(LiveTab.GLASSES) }
+        realLook = RealLook(this, binding.overlayView, binding.previewView) { renderReal() }
+        liveAi = LiveAi(this,
+            grab = {
+                val frame = binding.previewView.bitmap
+                val pose = binding.overlayView.poseInView()
+                if (frame != null && pose != null) frame to pose else null
+            },
+            still = { binding.overlayView.bodySpeed < LIVE_AI_STILL },
+            onPicture = { showAiPicture(it) },
+            onGarment = { garment ->
+                if (liveMode && realMode) binding.overlayView.setLiveGarment(garment)
+                renderReal()
+            },
+            onChange = {
+                exposeForLiveAi(liveAi.active)
+                renderReal()
+            },
+            smooth = LIVE_AI_SMOOTH)
+        if (LIVE_AI) binding.liveModeReal.setText(R.string.live_mode_ai)
+        binding.liveAiCamera.clipToOutline = true
+        binding.liveAiLayer.setOnClickListener {
+            liveChromeHidden = !liveChromeHidden
+            showLiveChrome()
+        }
+        binding.liveModeQuick.setOnClickListener { setRealMode(false) }
+        binding.liveModeReal.setOnClickListener { setRealMode(true) }
+        binding.liveDressButton.setOnClickListener {
+            if (LIVE_AI) {
+                if (liveAi.active) liveAi.stop() else liveAi.start()
+                renderReal()
+                return@setOnClickListener
+            }
+            when (realLook.phase) {
+                RealLook.Phase.POSING, RealLook.Phase.DRESSING -> realLook.stop()
+                else -> realLook.start()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, leaveLive)
         binding.faceShapeButton.setOnClickListener {
             if (measuringFace) {
                 profileAwaitsFace = false
@@ -273,6 +456,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
         binding.overlayView.setOnClickListener {
+            if (glassesMode) {
+                glassesChromeHidden = !glassesChromeHidden
+                showGlassesChrome()
+                return@setOnClickListener
+            }
+            if (liveMode) {
+                liveChromeHidden = !liveChromeHidden
+                showLiveChrome()
+                return@setOnClickListener
+            }
             binding.topBar.visibility =
                 if (binding.topBar.visibility == View.VISIBLE) View.INVISIBLE else View.VISIBLE
         }
@@ -310,12 +503,19 @@ class MainActivity : AppCompatActivity() {
      */
     private fun loadGarments() {
         analysisExecutor.execute {
-            val loaded = GarmentCatalog.load(this)
+            // Photo-only garments are dressed by the AI engines; the Live overlay cannot draw them.
+            val loaded = GarmentCatalog.load(this).filter { it.render != RenderKind.PHOTO }
             tops = loaded.filter { it.category == "upper_body" }
             bottoms = loaded.filter { it.category == "lower_body" }
             garmentCount = loaded.size
             Log.i(TAG, "Garment catalog: ${loaded.size} loaded, ${tops.size} tops, ${bottoms.size} bottoms")
-            runOnUiThread { updateGarmentButtons() }
+            runOnUiThread {
+                updateGarmentButtons()
+                if (liveMode) {
+                    loadLiveThumbs()
+                    buildLiveRow()
+                }
+            }
             loaded.forEach { g ->
                 val flag = if (g.isPlaceholder) " [placeholder]" else ""
                 Log.i(TAG, "  ${g.id}: ${g.category}, ${g.colourName}, ${g.gender}, " +
@@ -392,7 +592,7 @@ class MainActivity : AppCompatActivity() {
         try {
             provider.unbindAll()
             perf.reset()
-            provider.bindToLifecycle(this, selector, preview, analysis)
+            camera = provider.bindToLifecycle(this, selector, preview, analysis)
         } catch (e: Exception) {
             Log.e(TAG, "Use case binding failed", e)
         }
@@ -426,11 +626,20 @@ class MainActivity : AppCompatActivity() {
             }
 
             poseTracked = !landmarks.isNullOrEmpty()
+            if (liveMode) liveFit.measure(landmarks, widths, upright.width, upright.height, liveFitHeight)
+            if (liveAiShowing && thumbCount++ % 3 == 0) {
+                val thumb = Bitmap.createScaledBitmap(upright, 120, maxOf(1, 120 * upright.height / upright.width), true)
+                runOnUiThread { if (liveAiShowing) binding.liveAiCamera.setImageBitmap(thumb) }
+            }
+            // The room's light, for the clothes to take on (part C): under a millisecond, only while clothes are worn.
+            binding.overlayView.setClothesLight(if (binding.overlayView.wantsShading && !landmarks.isNullOrEmpty())
+                runCatching { GarmentShading.light(upright, landmarks) }.getOrNull() else null)
             binding.overlayView.setBodyWidths(widths)
             binding.overlayView.setArmWidths(if (widths != null) bodyWidth.lastArms else null)
             binding.overlayView.setLegWidths(bodyWidth.lastLegs)
             val face = if (glassesOn || measuringFace) trackFace(upright) else null
             binding.overlayView.setFace(if (glassesOn) face else null)
+            binding.overlayView.setSceneLight(if (glassesOn && face != null) sceneLight(upright, face) else null)
             if (measuringFace) measureFaceShape(face, upright.width, upright.height)
             binding.overlayView.setPose(landmarks, upright.width, upright.height)
         } catch (e: Exception) {
@@ -656,6 +865,54 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
+     * The room's light as the camera saw it, for the glasses to blend in: the face's brightness (forehead, both
+     * cheeks, nose), the whole picture's, its mean red, green and blue, and which side the face is lit from
+     * (-1 the picture's left .. 1 its right, by the two cheeks). A few hundred pixels read: cheap. Analysis thread.
+     */
+    private fun sceneLight(img: Bitmap, face: FloatArray): FloatArray {
+        val w = img.width
+        val h = img.height
+        fun luma(c: Int) = 0.299f * ((c shr 16) and 0xFF) + 0.587f * ((c shr 8) and 0xFF) + 0.114f * (c and 0xFF)
+        fun patch(id: Int): Float {
+            if (id * 3 + 1 >= face.size) return 0f
+            val cx = (face[id * 3] * w).toInt()
+            val cy = (face[id * 3 + 1] * h).toInt()
+            var sum = 0f
+            var count = 0
+            for (oy in -4..4 step 2) for (ox in -4..4 step 2) {
+                val x = (cx + ox).coerceIn(0, w - 1)
+                val y = (cy + oy).coerceIn(0, h - 1)
+                sum += luma(img.getPixel(x, y))
+                count++
+            }
+            return sum / count
+        }
+        val forehead = patch(151)
+        val cheekA = patch(50)
+        val cheekB = patch(280)
+        val nose = patch(4)
+        // Which cheek is on the picture's left.
+        val aLeft = face[50 * 3] < face[280 * 3]
+        val left = if (aLeft) cheekA else cheekB
+        val right = if (aLeft) cheekB else cheekA
+        val side = ((right - left) / maxOf(1f, (right + left) / 2f) * 2.5f).coerceIn(-1f, 1f)
+        var r = 0f
+        var g = 0f
+        var b = 0f
+        var lum = 0f
+        var count = 0
+        for (gy in 0 until 16) for (gx in 0 until 12) {
+            val c = img.getPixel(((gx + 0.5f) * w / 12).toInt(), ((gy + 0.5f) * h / 16).toInt())
+            r += (c shr 16) and 0xFF
+            g += (c shr 8) and 0xFF
+            b += c and 0xFF
+            lum += luma(c)
+            count++
+        }
+        return floatArrayOf((forehead + cheekA + cheekB + nose) / 4f, lum / count, r / count, g / count, b / count, side)
+    }
+
+    /**
      * Starts measuring the face shape (M7): Face Mesh runs and [measureFaceShape] takes each frame.
      * [forProfile] when the profile screen asked: it opens again once the shape is saved.
      */
@@ -665,7 +922,7 @@ class MainActivity : AppCompatActivity() {
         measuringFace = true
         binding.faceShapeButton.setText(R.string.face_measure_stop)
         binding.promptText.removeCallbacks(hidePrompt)
-        showPrompt(getString(R.string.face_prompt_find))
+        if (!glassesMode) showPrompt(getString(R.string.face_prompt_find))
     }
 
     /** Stops measuring, showing [message] for a while. UI thread. */
@@ -696,6 +953,10 @@ class MainActivity : AppCompatActivity() {
             Log.i(TAG, String.format(Locale.US, "face shape %s: length %.3f forehead %.3f jaw %.3f jaw angle %.1f",
                 reading.shape.id, p.lengthToWidth, p.foreheadToWidth, p.jawToWidth, p.jawAngleDeg))
             runOnUiThread {
+                if (glassesMode) {
+                    onGlassesMeasured()
+                    return@runOnUiThread
+                }
                 stopMeasuringFace(getString(R.string.face_result, getString(faceShapeName(reading.shape)),
                     p.lengthToWidth, p.foreheadToWidth, p.jawToWidth, p.jawAngleDeg))
                 // Asked for by the profile screen: back to it, once the result has been seen.
@@ -711,7 +972,22 @@ class MainActivity : AppCompatActivity() {
             !used -> getString(R.string.face_prompt_turn)
             else -> getString(R.string.face_prompt_progress, faceMeter.count, faceMeter.framesNeeded)
         }
-        runOnUiThread { if (measuringFace) showPrompt(prompt) }
+        val progress = faceMeter.count * 100 / faceMeter.framesNeeded
+        val glassesPrompt = when {
+            face == null -> getString(R.string.gl_face_look)
+            !used -> getString(R.string.gl_face_turn)
+            else -> getString(R.string.gl_face_hold, progress)
+        }
+        runOnUiThread {
+            if (!measuringFace) return@runOnUiThread
+            if (glassesMode) {
+                glassesMeasurePrompt = glassesPrompt
+                glassesMeasureProgress = progress
+                renderGlassesFace()
+            } else {
+                showPrompt(prompt)
+            }
+        }
     }
 
     private fun faceShapeName(shape: FaceShape) = when (shape) {
@@ -794,7 +1070,11 @@ class MainActivity : AppCompatActivity() {
         val latency = perf.latencyMs
         val w = frameWidth
         val h = frameHeight
-        runOnUiThread { renderStats(fps, latency, w, h) }
+        runOnUiThread {
+            renderStats(fps, latency, w, h)
+            if (liveMode) updateLiveHint()
+            if (glassesMode) updateGlassesHint()
+        }
     }
 
     private fun renderStats(fps: Double, latencyMs: Double, w: Int, h: Int) {
@@ -817,8 +1097,770 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    // --- Live try-on --------------------------------------------------------------------------------------------
+
+    private fun openLive() {
+        liveMode = true
+        leaveLive.isEnabled = true
+        liveChromeHidden = false
+        binding.homePanel.visibility = View.GONE
+        binding.liveTitle.setText(R.string.live_title)
+        binding.liveSubtitle.setTextColor(ContextCompat.getColor(this, R.color.home_accent_live))
+        binding.glassesLook.visibility = View.GONE
+        realMode = false
+        // The fit check: measured live to the wearer's height, Photo try-on's measurements meanwhile.
+        val store = ProfileStore(this)
+        liveFitHeight = store.heightForMeasuring()
+        liveSavedBody = store.fitBody()
+        liveFit.reset()
+        liveFitShown = null
+        binding.liveFit.compact = true
+        binding.liveFit.removeCallbacks(liveFitTick)
+        binding.liveFit.post(liveFitTick)
+        showLiveChrome()
+        showLiveTab(LiveTab.TOPS)
+        loadLiveThumbs()
+        renderReal()
+    }
+
+    /** Quick preview (the catalogue pictures drawn on) or Real look (a dressed photo, moving with the wearer). */
+    private fun setRealMode(on: Boolean) {
+        if (realMode == on) return
+        realMode = on
+        if (LIVE_AI) {
+            if (on) {
+                // No 2D clothes in Live AI: every picture shown is worn by the AI.
+                binding.overlayView.setGarment(OverlayView.Slot.TOP, null, null)
+                binding.overlayView.setGarment(OverlayView.Slot.BOTTOM, null, null)
+                liveAi.top = selected(OverlayView.Slot.TOP)
+                liveAi.bottom = selected(OverlayView.Slot.BOTTOM)
+                liveAi.start()
+            } else {
+                liveAi.stop()
+                hideAiPictures()
+                binding.overlayView.setLiveGarment(null)
+                wear(OverlayView.Slot.TOP)
+                wear(OverlayView.Slot.BOTTOM)
+            }
+            renderReal()
+            return
+        }
+        if (on) {
+            // The catalogue pictures come off: Real look draws the dressed photo's own clothes instead.
+            binding.overlayView.setGarment(OverlayView.Slot.TOP, null, null)
+            binding.overlayView.setGarment(OverlayView.Slot.BOTTOM, null, null)
+            realLook.top = selected(OverlayView.Slot.TOP)
+            realLook.bottom = selected(OverlayView.Slot.BOTTOM)
+            realLook.open()
+        } else {
+            realLook.close()
+            wear(OverlayView.Slot.TOP)
+            wear(OverlayView.Slot.BOTTOM)
+        }
+        renderReal()
+    }
+
+    /** The picker as Real look stands: where it has got to, its button, and the picker out of the way while posing. */
+    private fun renderReal() {
+        if (!liveMode) return
+        binding.liveModeQuick.isSelected = !realMode
+        binding.liveModeReal.isSelected = realMode
+        if (LIVE_AI) {
+            renderLiveAi()
+            return
+        }
+        binding.liveSubtitle.setText(if (realMode) R.string.live_subtitle_real else R.string.live_subtitle_quick)
+        binding.liveNote.setText(if (realMode) R.string.live_note_real else R.string.live_note)
+        val phase = realLook.phase
+        val busy = realMode && (phase == RealLook.Phase.POSING || phase == RealLook.Phase.DRESSING)
+        val picker = if (busy) View.GONE else View.VISIBLE
+        binding.liveModes.visibility = picker
+        binding.liveTabs.visibility = picker
+        binding.liveRowScroll.visibility = picker
+        binding.liveNote.visibility = picker
+        binding.liveRealBar.visibility = if (realMode) View.VISIBLE else View.GONE
+        if (realMode) {
+            val chosen = selectedTop >= 0 || selectedBottom >= 0
+            binding.liveStatus.text = when (phase) {
+                RealLook.Phase.IDLE -> getString(if (chosen) R.string.lv_status_ready else R.string.lv_status_pick)
+                RealLook.Phase.POSING -> getString(R.string.lv_status_posing)
+                RealLook.Phase.DRESSING -> getString(R.string.lv_status_dressing,
+                    ((SystemClock.uptimeMillis() - realLook.dressingSince) / 1000).toInt())
+                RealLook.Phase.LIVE -> getString(if (realLook.redressing) R.string.lv_status_redress else R.string.lv_status_live)
+                RealLook.Phase.FAILED -> getString(R.string.lv_status_failed, realLook.failure.orEmpty())
+            }
+            binding.liveDressButton.setText(when (phase) {
+                RealLook.Phase.POSING, RealLook.Phase.DRESSING -> R.string.lv_stop
+                RealLook.Phase.LIVE -> R.string.lv_again
+                RealLook.Phase.FAILED -> R.string.lv_retry
+                RealLook.Phase.IDLE -> R.string.lv_dress
+            })
+            val enabled = busy || chosen
+            binding.liveDressButton.isEnabled = enabled
+            binding.liveDressButton.alpha = if (enabled) 1f else 0.45f
+        }
+        updateLiveHint()
+    }
+
+    /** Live AI's part of the picker: its subtitle and note, where it has got to, and Pause or Resume. */
+    private fun renderLiveAi() {
+        binding.liveSubtitle.setText(if (realMode) R.string.live_subtitle_ai else R.string.live_subtitle_quick)
+        binding.liveNote.setText(if (realMode) R.string.live_note_ai else R.string.live_note)
+        binding.liveModes.visibility = View.VISIBLE
+        binding.liveTabs.visibility = View.VISIBLE
+        binding.liveRowScroll.visibility = View.VISIBLE
+        binding.liveNote.visibility = View.VISIBLE
+        binding.liveRealBar.visibility = if (realMode) View.VISIBLE else View.GONE
+        if (realMode) {
+            binding.liveStatus.text = when (liveAi.state) {
+                LiveAi.State.OFF -> getString(R.string.lai_off)
+                LiveAi.State.STARTING -> getString(R.string.lai_starting)
+                LiveAi.State.PICK -> getString(R.string.lai_pick)
+                LiveAi.State.STEP_BACK -> getString(R.string.lai_step_back)
+                LiveAi.State.LIVE -> getString(R.string.lai_live, liveAi.lastSeconds)
+                LiveAi.State.PAUSED -> getString(R.string.lai_paused)
+                LiveAi.State.FAILED -> getString(R.string.lai_failed, liveAi.failure.orEmpty())
+            }
+            binding.liveDressButton.setText(if (liveAi.active) R.string.lai_pause else R.string.lai_resume)
+            binding.liveDressButton.isEnabled = true
+            binding.liveDressButton.alpha = 1f
+        }
+        updateLiveHint()
+    }
+
+    /** A new AI-dressed picture: faded in over the last, full screen, with the small live camera in the corner. */
+    private fun showAiPicture(picture: Bitmap) {
+        if (!liveMode || !realMode) return
+        if (binding.liveAiLayer.visibility != View.VISIBLE) {
+            binding.liveAiLayer.visibility = View.VISIBLE
+            binding.liveAiCamera.visibility = View.VISIBLE
+            liveAiShowing = true
+        }
+        val incoming = if (aiNewestOnFront) binding.liveAiBack else binding.liveAiFront
+        incoming.setImageBitmap(picture)
+        incoming.alpha = 0f
+        incoming.bringToFront()
+        incoming.animate().alpha(1f).setDuration(350).start()
+        aiNewestOnFront = !aiNewestOnFront
+        aiPicture = picture
+        renderReal()
+    }
+
+    /**
+     * Live AI's exposure: while it runs, the camera meters on the wearer's body (not a bright light behind them, which
+     * left them dark and the AI's results with them) and brightens a little ([LIVE_AI_EV]); when it stops, back to the
+     * camera's own. Called on each change of Live AI's state, and every [LIVE_AI_METER_MS] while it runs.
+     */
+    private fun exposeForLiveAi(on: Boolean) {
+        val cam = camera ?: return
+        try {
+            val state = cam.cameraInfo.exposureState
+            if (on) {
+                if (state.isExposureCompensationSupported) {
+                    val step = state.exposureCompensationStep.toDouble()
+                    val index = if (step > 0) Math.round(LIVE_AI_EV / step).toInt() else 0
+                    val range = state.exposureCompensationRange
+                    cam.cameraControl.setExposureCompensationIndex(index.coerceIn(range.lower, range.upper))
+                }
+                meterOnBody()
+            } else {
+                if (state.isExposureCompensationSupported) cam.cameraControl.setExposureCompensationIndex(0)
+                cam.cameraControl.cancelFocusAndMetering()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Live AI exposure not set", e)
+        }
+    }
+
+    /** Meters the camera's exposure on the middle of the wearer's torso, if it is seen. */
+    private fun meterOnBody() {
+        val cam = camera ?: return
+        val p = binding.overlayView.poseInView() ?: return
+        if (p.size <= 24 * 3 + 2 || intArrayOf(11, 12, 23, 24).any { p[it * 3 + 2] < 0.5f }) return
+        val x = (p[11 * 3] + p[12 * 3] + p[23 * 3] + p[24 * 3]) / 4f
+        val y = (p[11 * 3 + 1] + p[12 * 3 + 1] + p[23 * 3 + 1] + p[24 * 3 + 1]) / 4f
+        try {
+            val point = binding.previewView.meteringPointFactory.createPoint(x, y)
+            cam.cameraControl.startFocusAndMetering(
+                androidx.camera.core.FocusMeteringAction.Builder(point, androidx.camera.core.FocusMeteringAction.FLAG_AE)
+                    .disableAutoCancel().build())
+            meteredAt = SystemClock.uptimeMillis()
+        } catch (e: Exception) {
+            Log.w(TAG, "Metering on the body failed", e)
+        }
+    }
+
+    /** Back to the camera picture: the AI pictures and the small camera put away. */
+    private fun hideAiPictures() {
+        liveAiShowing = false
+        binding.liveAiLayer.visibility = View.GONE
+        binding.liveAiCamera.visibility = View.GONE
+        binding.liveAiFront.setImageDrawable(null)
+        binding.liveAiBack.setImageDrawable(null)
+        aiPicture = null
+    }
+
+    /** Back to the home cards, with everything taken off so the home picture is plain again. */
+    private fun closeLive() {
+        if (realMode && LIVE_AI) {
+            realMode = false
+            liveAi.stop()
+            hideAiPictures()
+            binding.overlayView.setLiveGarment(null)
+        }
+        if (realMode) {
+            realMode = false
+            realLook.close()
+        }
+        liveMode = false
+        binding.liveFit.removeCallbacks(liveFitTick)
+        binding.liveFit.visibility = View.GONE
+        leaveLive.isEnabled = false
+        selectedTop = -1
+        selectedBottom = -1
+        wear(OverlayView.Slot.TOP)
+        wear(OverlayView.Slot.BOTTOM)
+        glassesIndex = -1
+        glassesOn = false
+        binding.overlayView.glassesPair = null
+        updateGarmentButtons()
+        updateGlassesButton()
+        binding.liveTopBar.visibility = View.GONE
+        binding.livePanel.visibility = View.GONE
+        binding.liveHint.visibility = View.GONE
+        binding.homePanel.visibility = View.VISIBLE
+    }
+
+    private fun showLiveChrome() {
+        val shown = if (liveChromeHidden) View.GONE else View.VISIBLE
+        binding.liveTopBar.visibility = shown
+        binding.livePanel.visibility = shown
+        updateLiveHint()
+    }
+
+    /** Guidance over the picture: to be seen first, then to pick something; nothing once both are done. */
+    private fun updateLiveHint() {
+        val text = when {
+            realMode && LIVE_AI -> if (liveAi.state == LiveAi.State.STEP_BACK) getString(R.string.lai_step_back) else null
+            realMode -> realLook.hint                   // guidance while posing, even with the buttons hidden
+            liveChromeHidden -> null
+            !poseTracked -> getString(R.string.live_hint_find)
+            selectedTop < 0 && selectedBottom < 0 && glassesIndex < 0 -> getString(R.string.live_hint_pick)
+            else -> null
+        }
+        binding.liveHint.visibility = if (text != null) View.VISIBLE else View.GONE
+        if (text != null && binding.liveHint.text != text) binding.liveHint.text = text
+    }
+
+    private fun showLiveTab(tab: LiveTab) {
+        liveTab = tab
+        binding.liveTabTops.isSelected = tab == LiveTab.TOPS
+        binding.liveTabBottoms.isSelected = tab == LiveTab.BOTTOMS
+        binding.liveTabGlasses.isSelected = tab == LiveTab.GLASSES
+        buildLiveRow()
+        renderLiveFit()
+    }
+
+    /**
+     * Live try-on's fit check, for the garment of the tab shown: measured live once steady, else from Photo
+     * try-on's measurements or the height, else a word on what is needed. Hidden with nothing worn there.
+     */
+    private fun renderLiveFit() {
+        val garment = when (liveTab) {
+            LiveTab.TOPS -> selected(OverlayView.Slot.TOP)
+            LiveTab.BOTTOMS -> selected(OverlayView.Slot.BOTTOM)
+            LiveTab.GLASSES -> null
+        }
+        if (!liveMode || garment == null) {
+            binding.liveFit.visibility = View.GONE
+            liveFitShown = null
+            return
+        }
+        val live = liveFit.body
+        val body = live ?: liveSavedBody
+        val note = when {
+            liveFitHeight == null && liveSavedBody == null -> getString(R.string.fit_unknown)
+            else -> getString(R.string.fit_measuring)
+        }
+        // Rebuilt only when what it says changes: to the centimetre, so it does not twitch.
+        val key = garment.id + "|" + (body?.let {
+            "${it.source}:${it.chestCm?.roundToInt()}:${it.waistCm?.roundToInt()}:${it.hipCm?.roundToInt()}:" +
+                "${it.shoulderCm?.roundToInt()}:${it.heightCm?.roundToInt()}"
+        } ?: note) + "|" + binding.liveFit.sizeOf(garment)
+        if (key == liveFitShown && binding.liveFit.visibility == View.VISIBLE) return
+        liveFitShown = key
+        binding.liveFit.show(listOf(garment), body, note)
+    }
+
+    /** The garments the picker offers: the real ones (with product photos), or every one if there are none. */
+    private fun liveGarments(slot: OverlayView.Slot): List<Garment> {
+        val all = if (slot == OverlayView.Slot.TOP) tops else bottoms
+        return all.filter { !it.isPlaceholder }.ifEmpty { all }
+    }
+
+    /** Decodes the picker's small pictures once, then shows them. */
+    private fun loadLiveThumbs() {
+        val wanted = (liveGarments(OverlayView.Slot.TOP) + liveGarments(OverlayView.Slot.BOTTOM))
+            .filter { it.id !in liveThumbs }
+        if (wanted.isEmpty()) return
+        thumbExecutor.execute {
+            val decoded = wanted.associate { g ->
+                val path = g.frontPath ?: g.parts.firstOrNull()?.assetPath
+                g.id to path?.let { thumbnail(it) }
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                liveThumbs.putAll(decoded)
+                if (liveMode) buildLiveRow()
+            }
+        }
+    }
+
+    private fun thumbnail(asset: String): Bitmap? = try {
+        assets.open(asset).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 4 }) }
+    } catch (e: Exception) {
+        Log.w(TAG, "No picture for $asset", e)
+        null
+    }
+
+    /** The row for the chosen tab: "None" first, then each garment (or pair of glasses); the worn one outlined. */
+    private fun buildLiveRow() {
+        val row = binding.liveRow
+        row.removeAllViews()
+        when (liveTab) {
+            LiveTab.TOPS, LiveTab.BOTTOMS -> {
+                val slot = if (liveTab == LiveTab.TOPS) OverlayView.Slot.TOP else OverlayView.Slot.BOTTOM
+                val worn = selected(slot)
+                addLiveTile(getString(R.string.live_none), null, null, worn == null) { liveWear(slot, null) }
+                for (g in liveGarments(slot)) {
+                    addLiveTile(g.name, liveThumbs[g.id], null, worn?.id == g.id) { liveWear(slot, g) }
+                }
+            }
+            LiveTab.GLASSES -> {
+                addLiveTile(getString(R.string.live_none), null, null, glassesIndex < 0) { liveGlasses(-1) }
+                val names = glassesPairs.map { it.name }.ifEmpty { listOf(getString(R.string.glasses_built_in)) }
+                for ((i, name) in names.withIndex()) {
+                    addLiveTile(name, null, R.drawable.ic_live_glasses, glassesIndex == i) { liveGlasses(i) }
+                }
+            }
+        }
+    }
+
+    private fun addLiveTile(name: String, picture: Bitmap?, icon: Int?, worn: Boolean, onTap: () -> Unit) {
+        val d = resources.displayMetrics.density
+        val size = (72 * d).roundToInt()
+        val accent = ContextCompat.getColor(this, R.color.home_accent_live)
+        val faint = ContextCompat.getColor(this, R.color.home_card_stroke)
+        val cell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            val pad = (4 * d).roundToInt()
+            setPadding(pad, 0, pad, 0)
+            isClickable = true
+            isFocusable = true
+            contentDescription = name
+            setOnClickListener { onTap() }
+        }
+        val frame = FrameLayout(this).apply {
+            // Garment photos are made on white, so they sit on a light tile; "None" and glasses on a dark one.
+            background = GradientDrawable().apply {
+                setColor(if (picture != null) 0xFFF4F5F7.toInt() else 0x66000000)
+                cornerRadius = 16 * d
+                if (worn) setStroke((3 * d).roundToInt(), accent) else setStroke((1 * d).roundToInt(), faint)
+            }
+            clipToOutline = true
+        }
+        when {
+            picture != null -> frame.addView(ImageView(this).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                val p = (7 * d).roundToInt()
+                setPadding(p, p, p, p)
+                setImageBitmap(picture)
+            }, FrameLayout.LayoutParams(size, size))
+            icon != null -> frame.addView(ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER
+                setImageResource(icon)
+                setColorFilter(if (worn) accent else Color.WHITE)
+            }, FrameLayout.LayoutParams(size, size))
+            else -> frame.addView(TextView(this).apply {
+                text = name
+                gravity = Gravity.CENTER
+                textSize = 14f
+                setTextColor(ContextCompat.getColor(context, R.color.home_text_secondary))
+            }, FrameLayout.LayoutParams(size, size))
+        }
+        cell.addView(frame, LinearLayout.LayoutParams(size, size))
+        if (picture != null || icon != null) {
+            cell.addView(TextView(this).apply {
+                text = name
+                gravity = Gravity.CENTER
+                textSize = 12f
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+                setTextColor(Color.WHITE)
+                if (worn) setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }, LinearLayout.LayoutParams(size + (8 * d).roundToInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = (6 * d).roundToInt() })
+        }
+        binding.liveRow.addView(cell)
+    }
+
+    private fun liveWear(slot: OverlayView.Slot, garment: Garment?) {
+        val index = garment?.let { g -> (if (slot == OverlayView.Slot.TOP) tops else bottoms).indexOfFirst { it.id == g.id } } ?: -1
+        if (slot == OverlayView.Slot.TOP) selectedTop = index else selectedBottom = index
+        updateGarmentButtons()
+        buildLiveRow()
+        renderLiveFit()
+        if (realMode && LIVE_AI) {
+            liveAi.top = selected(OverlayView.Slot.TOP)
+            liveAi.bottom = selected(OverlayView.Slot.BOTTOM)
+            liveAi.clothesChanged()
+            renderReal()
+        } else if (realMode) {
+            realLook.top = selected(OverlayView.Slot.TOP)
+            realLook.bottom = selected(OverlayView.Slot.BOTTOM)
+            realLook.clothesChanged()
+            renderReal()
+        } else {
+            wear(slot)
+        }
+        updateLiveHint()
+    }
+
+    /** The live picture as seen - camera and clothes, without the buttons - into the gallery (Pictures/Virtual Try-On). */
+    private fun saveSnapshot() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(this, R.string.live_snapshot_failed, Toast.LENGTH_SHORT).show()
+            return
+        }
+        // In Live AI the picture saved is the AI's, as shown.
+        val shownAi = aiPicture?.takeIf { liveAiShowing }
+        val frame = shownAi ?: binding.previewView.bitmap ?: return
+        val picture = frame.copy(Bitmap.Config.ARGB_8888, true)
+        if (shownAi == null) {
+            binding.overlayView.draw(Canvas(picture))
+            binding.overlayView.glassesScene?.picture()?.let { Canvas(picture).drawBitmap(it, 0f, 0f, null) }
+        }
+        val name = "tryon_live_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".jpg"
+        thumbExecutor.execute {
+            val ok = try {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Virtual Try-On")
+                }
+                val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("no gallery entry")
+                contentResolver.openOutputStream(uri)!!.use { picture.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                true
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not save the live picture", e)
+                false
+            }
+            runOnUiThread {
+                Toast.makeText(this, if (ok) R.string.live_snapshot_saved else R.string.live_snapshot_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    // --- Glasses try-on -------------------------------------------------------------------------------------------
+
+    private fun openGlasses() {
+        glassesMode = true
+        leaveGlasses.isEnabled = true
+        glassesChromeHidden = false
+        binding.homePanel.visibility = View.GONE
+        binding.liveTitle.setText(R.string.gl_title)
+        binding.liveSubtitle.text = getString(R.string.gl_subtitle, maxOf(1, glassesPairs.size))
+        binding.liveSubtitle.setTextColor(ContextCompat.getColor(this, R.color.home_accent_glasses))
+        renderGlassesLook()
+        rankGlasses()
+        // A pair on straight away - the best for the face, if it is known - so there is something to see.
+        if (glassesIndex < 0) wearGlasses(glassesOrder.firstOrNull() ?: 0) else buildGlassesRow()
+        showGlassesChrome()
+        renderGlassesFace()
+        binding.glassesRowScroll.scrollTo(0, 0)
+    }
+
+    private fun closeGlasses() {
+        if (measuringFace) {
+            measuringFace = false
+            binding.faceShapeButton.setText(R.string.face_measure)
+        }
+        glassesMode = false
+        leaveGlasses.isEnabled = false
+        glassesIndex = -1
+        glassesOn = false
+        binding.overlayView.glassesPair = null
+        updateGlassesButton()
+        binding.liveTopBar.visibility = View.GONE
+        binding.glassesLook.visibility = View.GONE
+        binding.glassesPanel.visibility = View.GONE
+        binding.glassesHint.visibility = View.GONE
+        binding.homePanel.visibility = View.VISIBLE
+    }
+
+    /** The 3D / 2D switch: shown while the 3D engine can be used, its label the look now worn. */
+    private fun renderGlassesLook() {
+        val scene = binding.overlayView.glassesScene
+        if (scene == null || !scene.usable) {
+            binding.glassesLook.visibility = View.GONE
+            return
+        }
+        val in3D = binding.overlayView.glassesIn3D
+        binding.glassesLook.visibility = View.VISIBLE
+        binding.glassesLook.setText(if (in3D) R.string.gl_look_3d else R.string.gl_look_flat)
+        binding.glassesLook.setTextColor(ContextCompat.getColor(this, if (in3D) R.color.home_accent_glasses else R.color.white))
+    }
+
+    /** Switches between the 3D engine's glasses and the simple drawing, and remembers the choice. */
+    private fun toggleGlassesLook() {
+        val scene = binding.overlayView.glassesScene
+        if (scene == null || !scene.usable) {
+            Toast.makeText(this, R.string.gl_look_unavailable, Toast.LENGTH_LONG).show()
+            renderGlassesLook()
+            return
+        }
+        val in3D = !binding.overlayView.glassesIn3D
+        binding.overlayView.glassesIn3D = in3D
+        getSharedPreferences(GLASSES_PREFS, MODE_PRIVATE).edit().putBoolean(GLASSES_3D, in3D).apply()
+        renderGlassesLook()
+        Toast.makeText(this, if (in3D) R.string.gl_look_now_3d else R.string.gl_look_now_flat, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showGlassesChrome() {
+        val shown = if (glassesChromeHidden) View.GONE else View.VISIBLE
+        binding.liveTopBar.visibility = shown
+        binding.glassesPanel.visibility = shown
+        updateGlassesHint()
+    }
+
+    /** "Look at the phone" while the face is lost - only when it is being looked for (glasses on, or measuring). */
+    private fun updateGlassesHint() {
+        val show = glassesMode && !glassesChromeHidden && (glassesOn || measuringFace) && !binding.overlayView.faceSeen
+        binding.glassesHint.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    /** Ranks the pairs for the profile (face shape first, then favourite colours): best first, and which suit. */
+    private fun rankGlasses() {
+        val pairs = glassesPairs
+        if (pairs.isEmpty()) {
+            glassesOrder = listOf(0)
+            glassesSuit = emptySet()
+            return
+        }
+        val ranked = Recommender().rankGlasses(profileStore.load(), pairs)
+        val order = ranked.map { pairs.indexOf(it.item) }.filter { it >= 0 }.toMutableList()
+        pairs.indices.filter { it !in order }.forEach { order += it }
+        glassesOrder = order
+        glassesSuit = ranked.filter { s -> s.reasons.any { it.points == Recommender.FACE_SUITS } }
+            .map { pairs.indexOf(it.item) }.toSet()
+    }
+
+    private fun toggleGlassesMeasure() {
+        if (measuringFace) {
+            measuringFace = false
+            binding.faceShapeButton.setText(R.string.face_measure)
+        } else {
+            glassesMeasurePrompt = null
+            glassesMeasureProgress = 0
+            startMeasuringFace()
+        }
+        renderGlassesFace()
+        updateGlassesHint()
+    }
+
+    /** The face was measured (and saved to the profile): rank again, and put on the best pair if the worn one does not suit. */
+    private fun onGlassesMeasured() {
+        binding.faceShapeButton.setText(R.string.face_measure)
+        rankGlasses()
+        if (glassesSuit.isNotEmpty() && glassesIndex !in glassesSuit) {
+            wearGlasses(glassesOrder.first { it in glassesSuit })
+        } else {
+            buildGlassesRow()
+        }
+        renderGlassesFace()
+        binding.glassesRowScroll.smoothScrollTo(0, 0)
+    }
+
+    /** The face card: measuring (with its progress), the face shape and why, or the invitation to measure. */
+    private fun renderGlassesFace() {
+        val face = profileStore.load().faceShape
+        val progress = binding.glassesFaceProgress
+        when {
+            measuringFace -> {
+                binding.glassesFaceTitle.setText(R.string.gl_face_measuring)
+                binding.glassesFaceDetail.text = glassesMeasurePrompt ?: getString(R.string.gl_face_look)
+                progress.visibility = View.VISIBLE
+                progress.setProgressCompat(glassesMeasureProgress, true)
+                binding.glassesFaceButton.setText(R.string.gl_face_stop)
+            }
+            face != null -> {
+                binding.glassesFaceTitle.text = getString(R.string.gl_face_title, getString(faceShapeName(face)))
+                binding.glassesFaceDetail.setText(when (face) {
+                    FaceShape.OVAL -> R.string.gl_face_why_oval
+                    FaceShape.ROUND -> R.string.gl_face_why_round
+                    FaceShape.SQUARE -> R.string.gl_face_why_square
+                    FaceShape.HEART -> R.string.gl_face_why_heart
+                    FaceShape.OBLONG -> R.string.gl_face_why_oblong
+                })
+                progress.visibility = View.GONE
+                binding.glassesFaceButton.setText(R.string.gl_face_again)
+            }
+            else -> {
+                binding.glassesFaceTitle.setText(R.string.gl_face_unknown_title)
+                binding.glassesFaceDetail.setText(R.string.gl_face_unknown_detail)
+                progress.visibility = View.GONE
+                binding.glassesFaceButton.setText(R.string.gl_face_measure)
+            }
+        }
+    }
+
+    private fun wearGlasses(index: Int) {
+        glassesIndex = index
+        binding.overlayView.glassesPair = glassesPairs.getOrNull(index)
+        glassesOn = index >= 0
+        updateGlassesButton()
+        buildGlassesRow()
+        updateGlassesHint()
+    }
+
+    /** The frames: "None", then each pair as a small drawing in its colour, "Suits you" on those that suit the face. */
+    private fun buildGlassesRow() {
+        val row = binding.glassesRow
+        row.removeAllViews()
+        addGlassesTile(-1)
+        for (i in glassesOrder) addGlassesTile(i)
+        renderGlassesDetail()
+    }
+
+    private fun addGlassesTile(index: Int) {
+        val d = resources.displayMetrics.density
+        val w = (96 * d).roundToInt()
+        val h = (68 * d).roundToInt()
+        val worn = glassesIndex == index
+        val accent = ContextCompat.getColor(this, R.color.home_accent_glasses)
+        val faint = ContextCompat.getColor(this, R.color.home_card_stroke)
+        val pair = glassesPairs.getOrNull(index)
+        val name = when {
+            index < 0 -> getString(R.string.gl_none)
+            pair != null -> pair.name
+            else -> getString(R.string.glasses_built_in)
+        }
+        val cell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            val pad = (4 * d).roundToInt()
+            setPadding(pad, 0, pad, 0)
+            isClickable = true
+            isFocusable = true
+            contentDescription = name
+            setOnClickListener { wearGlasses(index) }
+        }
+        val tile = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                setColor(if (index >= 0) 0xFFF4F5F7.toInt() else 0x66000000)
+                cornerRadius = 16 * d
+                if (worn) setStroke((3 * d).roundToInt(), accent) else setStroke((1 * d).roundToInt(), faint)
+            }
+            clipToOutline = true
+        }
+        if (index >= 0) {
+            val icon = frameIcons.getOrPut(index) {
+                FrameIcon.render(pair?.frameShape ?: "rectangular", pair?.frameColour ?: "black", pair?.lenses, (80 * d).roundToInt())
+            }
+            tile.addView(ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                setImageBitmap(icon)
+            }, FrameLayout.LayoutParams(w, h).apply { topMargin = (6 * d).roundToInt() })
+            if (index in glassesSuit) {
+                tile.addView(TextView(this).apply {
+                    setText(R.string.gl_suits)
+                    textSize = 10f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(0xFF06210F.toInt())
+                    val px = (7 * d).roundToInt()
+                    setPadding(px, (2 * d).roundToInt(), px, (2 * d).roundToInt())
+                    background = GradientDrawable().apply {
+                        setColor(ContextCompat.getColor(context, R.color.glasses_suits))
+                        cornerRadius = 10 * d
+                    }
+                }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.TOP or Gravity.START).apply {
+                    leftMargin = (6 * d).roundToInt()
+                    topMargin = (5 * d).roundToInt()
+                })
+            }
+        } else {
+            tile.addView(TextView(this).apply {
+                text = name
+                gravity = Gravity.CENTER
+                textSize = 14f
+                setTextColor(ContextCompat.getColor(context, R.color.home_text_secondary))
+            }, FrameLayout.LayoutParams(w, h))
+        }
+        cell.addView(tile, LinearLayout.LayoutParams(w, h))
+        if (index >= 0) {
+            cell.addView(TextView(this).apply {
+                text = name
+                gravity = Gravity.CENTER
+                textSize = 12f
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+                setTextColor(Color.WHITE)
+                if (worn) setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }, LinearLayout.LayoutParams(w, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (6 * d).roundToInt() })
+        }
+        binding.glassesRow.addView(cell)
+    }
+
+    /** Under the frames: what the worn pair is, and whether it suits the face. */
+    private fun renderGlassesDetail() {
+        val index = glassesIndex
+        val pair = glassesPairs.getOrNull(index)
+        val face = profileStore.load().faceShape
+        binding.glassesDetail.text = when {
+            index < 0 -> getString(R.string.gl_detail_pick)
+            pair == null -> getString(R.string.glasses_built_in)
+            face != null && index in glassesSuit ->
+                getString(R.string.gl_detail_suits, pair.name, getString(faceShapeName(face)).lowercase(Locale.getDefault()))
+            else -> {
+                val shape = (pair.frameShape ?: "").replace('-', ' ').replaceFirstChar { it.uppercase() }
+                getString(if (pair.lenses == "sun") R.string.gl_detail_sun else R.string.gl_detail_plain,
+                    shape, pair.frameColour ?: "")
+            }
+        }
+    }
+
+    private fun liveGlasses(index: Int) {
+        glassesIndex = index
+        binding.overlayView.glassesPair = glassesPairs.getOrNull(index)
+        glassesOn = index >= 0
+        updateGlassesButton()
+        buildLiveRow()
+        updateLiveHint()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::realLook.isInitialized) realLook.resume()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        realLook.pause()                       // the dressing GPU is let go while the app is away
+        if (::liveAi.isInitialized && liveAi.active) {
+            liveAi.stop()                      // Live AI too: Resume when back
+            runOnUiThread { renderReal() }
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        binding.overlayView.glassesScene?.destroy()
+        realLook.destroy()
+        liveAi.stop()
+        thumbExecutor.shutdownNow()
         analysisExecutor.execute {
             poseDetector?.close()
             faceTracker?.close()

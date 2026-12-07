@@ -34,17 +34,24 @@
         android:textSize="11sp"
         tools:text="turn 0°  fill 0.75" />
 
-    <!-- Free poses: ends the capture early, back at the phone. -->
+    <!-- Free poses: stops guiding for this photo, back to the photos taken (or the start). -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/doneButton"
+        style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="52dp"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="40dp"
-        android:minWidth="160dp"
-        android:text="@string/free_done"
-        android:textSize="18sp"
-        android:visibility="gone" />
+        android:backgroundTint="#99000000"
+        android:minWidth="140dp"
+        android:text="@string/free_stop"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        android:visibility="gone"
+        app:cornerRadius="16dp"
+        app:icon="@drawable/ic_own_close"
+        app:iconTint="@color/white"
+        app:strokeColor="#66FFFFFF" />
 
     <!-- Before the capture: the wearer is still at the phone. The camera shows faintly through the top; the
          checks and the ways to take the photos sit on dark below. -->
@@ -84,71 +91,25 @@
                     android:textColor="@color/home_text_secondary"
                     android:textSize="15sp" />
 
-                <!-- The checks: the phone upright, the volume up, the face measured for scale (filled in code). -->
+                <!-- How to stand: the animated figure and its tips. Hidden with the guided turn it was made for. -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/howToStandCard"
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="12dp"
                     app:cardBackgroundColor="@color/home_card"
                     app:cardCornerRadius="20dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/home_card_stroke"
                     app:strokeWidth="1dp">
 
-                    <LinearLayout
+                    <include
+                        android:id="@+id/poseGuide"
+                        layout="@layout/item_pose_guide"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:letterSpacing="0.08"
-                            android:text="@string/setup_checks_title"
-                            android:textAllCaps="true"
-                            android:textColor="@color/home_text_hint"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="@string/setup_checks_hint"
-                            android:textColor="@color/home_text_secondary"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/tiltStatus"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            tools:text="@string/capture_tilt_ok"
-                            tools:textColor="#43A047" />
-
-                        <TextView
-                            android:id="@+id/volumeStatus"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            tools:text="@string/capture_volume_ok"
-                            tools:textColor="#43A047" />
-
-                        <TextView
-                            android:id="@+id/faceStatus"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            tools:text="@string/capture_face_measured"
-                            tools:textColor="#43A047" />
-                    </LinearLayout>
+                        android:layout_margin="16dp" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <TextView
@@ -459,6 +420,173 @@
         </ScrollView>
     </FrameLayout>
 
+    <!-- Free poses, before the first photo: the camera stays in view; at the bottom the checks (phone upright,
+         volume, face measured), the pose rules and Start. They guide; they never stop a photo: Start always works. -->
+    <LinearLayout
+        android:id="@+id/freeReadyPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/bg_free_ready"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/setup_free_title"
+                android:textColor="@color/white"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <!-- Front or back camera: the back one when someone else takes the photos. Says which one it
+                 switches to; hidden on a phone with only one camera. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cameraSwitchButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginEnd="4dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="12dp"
+                android:text="@string/camera_use_back"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:visibility="gone"
+                app:cornerRadius="22dp"
+                app:icon="@drawable/ic_live_switch"
+                app:iconSize="18dp"
+                app:iconTint="@color/white"
+                app:strokeColor="#66FFFFFF" />
+
+            <ImageButton
+                android:id="@+id/freeReadyClose"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/setup_back"
+                android:src="@drawable/ic_own_close"
+                app:tint="@color/white" />
+        </LinearLayout>
+
+    <!-- The checks: the phone upright, the volume, the face measured for scale. Each a row with a tick or
+         a "!" and words (filled in code), and a summary at the top: "2 of 3 ready", then "All set". -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/checksCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        app:cardBackgroundColor="@color/home_card"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/home_card_stroke"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:letterSpacing="0.08"
+                    android:text="@string/setup_checks_title"
+                    android:textAllCaps="true"
+                    android:textColor="@color/home_text_hint"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/checksSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_own_badge_warn"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
+                    android:textColor="@color/own_warn"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <include
+                android:id="@+id/tiltRow"
+                layout="@layout/item_check_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" />
+
+            <include
+                android:id="@+id/volumeRow"
+                layout="@layout/item_check_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" />
+
+            <include
+                android:id="@+id/faceRow"
+                layout="@layout/item_check_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/free_rules"
+            android:textColor="@color/home_text_secondary"
+            android:textSize="13sp" />
+
+        <!-- What to wear: a long, long-sleeved or open-collared shirt shows through the new clothes. -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_own_badge_ok"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:text="@string/wear_tip"
+            android:textColor="@color/photo_accent_free"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/freeReadyStart"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/photo_free_button"
+            android:text="@string/free_ready_start"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            app:cornerRadius="16dp" />
+    </LinearLayout>
+
     <!-- After the capture: the eight views to look over. -->
     <LinearLayout
         android:id="@+id/reviewPanel"
@@ -519,5 +647,148 @@
                 android:layout_weight="1"
                 android:text="@string/capture_use" />
         </LinearLayout>
+    </LinearLayout>
+
+    <!-- Free poses, between photos: the photo just taken (or one tapped in the strip), to keep, retake or delete,
+         the strip of five slots, then the next pose or Done. -->
+    <LinearLayout
+        android:id="@+id/freeReviewPanel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#080B10"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="16dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="true"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/freeTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/white"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/freeRoom"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/photo_accent_free"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/freePreviewFrame"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_free_preview">
+
+            <ImageView
+                android:id="@+id/freePreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/free_preview_desc"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/freeEmpty"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:paddingHorizontal="24dp"
+                android:text="@string/free_empty"
+                android:textColor="@color/home_text_secondary"
+                android:textSize="15sp"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/freeEditRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/freeRetakeButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/free_retake"
+                android:textColor="@color/white"
+                app:cornerRadius="14dp"
+                app:icon="@drawable/ic_free_retake"
+                app:iconTint="@color/white"
+                app:strokeColor="@color/home_card_stroke" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/freeDeleteButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/free_delete"
+                android:textColor="@color/photo_free_delete"
+                app:cornerRadius="14dp"
+                app:icon="@drawable/ic_free_delete"
+                app:iconTint="@color/photo_free_delete"
+                app:strokeColor="@color/photo_free_delete_stroke" />
+        </LinearLayout>
+
+        <!-- Five slots, added in code: the photos taken, then dashed empty ones. -->
+        <LinearLayout
+            android:id="@+id/freeStrip"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/freeNextButton"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="14dp"
+            android:backgroundTint="@color/photo_free_button"
+            android:text="@string/free_next"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            app:cornerRadius="16dp" />
+
+        <TextView
+            android:id="@+id/freeLimit"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="14dp"
+            android:gravity="center"
+            android:text="@string/free_limit"
+            android:textColor="@color/home_text_secondary"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/freeUseButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/white"
+            app:cornerRadius="16dp"
+            app:strokeColor="@color/home_card_stroke" />
     </LinearLayout>
 </FrameLayout>

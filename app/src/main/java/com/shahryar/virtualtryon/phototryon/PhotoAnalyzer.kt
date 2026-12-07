@@ -183,7 +183,13 @@ class PhotoAnalyzer(private val context: Context) {
 
     /** The pose points (x, y, visibility) and the silhouette of the person in [photo], or null if nobody is found. */
     private fun body(pose: PoseLandmarker, photo: Bitmap): Pair<FloatArray, Silhouette>? {
-        val result = pose.detect(BitmapImageBuilder(photo).build())
+        // MediaPipe can only hand back the outline (segmentation mask) for a picture whose width is a round number:
+        // at another width it fails ("ImageFrame must store data contiguously"). Photos from the phone's gallery
+        // can be any width, so the picture is stretched to the nearest multiple of 16 first. Points and outline
+        // are fractions of the picture, so the stretch changes nothing measured.
+        val width = ((photo.width + 8) / 16).coerceAtLeast(1) * 16
+        val input = if (width == photo.width) photo else Bitmap.createScaledBitmap(photo, width, photo.height, true)
+        val result = pose.detect(BitmapImageBuilder(input).build())
         val found = result.landmarks().firstOrNull() ?: return null
         if (found.size < CaptureGuide.POINTS) return null
         val points = FloatArray(CaptureGuide.POINTS * 3)

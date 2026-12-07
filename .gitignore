@@ -22,3 +22,5 @@ __pycache__/
 /tools/trouser_preview_*.png
 /tools/glasses_preview_*.png
 /tools/glasses_sources/
+# Full-outfit video runs: the wearer's own videos, never committed
+/photo_tryon/modal/outfit_runs/

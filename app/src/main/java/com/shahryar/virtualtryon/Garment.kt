@@ -37,7 +37,13 @@ enum class RenderKind {
     LAYERS,
 
     /** One photo per view, bent over a deformable grid (M3.6). */
-    MESH
+    MESH,
+
+    /**
+     * A product photo only, dressed by the AI engines (Photo and Video try-on) and never drawn by the Live overlay:
+     * no anchors, sleeves or mesh data (garments/photo, added 2026-12-04). The Live screen leaves these out.
+     */
+    PHOTO
 }
 
 enum class PartKind {
@@ -125,8 +131,21 @@ data class Garment(
      */
     val neckOpening: List<Anchor> = emptyList(),
     /** Trousers: where the waistband, crotch and hems lie in the front photo (M4). */
-    val legs: Legs? = null
+    val legs: Legs? = null,
+    /**
+     * The garment in words, for Photo Try-On's engine (FLUX.2): sleeve length, collar, buttons, cut. Without it the
+     * AI kept the wearer's own long sleeves under a short-sleeved shirt (test of 2026-12-04).
+     */
+    val describe: String? = null,
+    /**
+     * The picture shown to the wearer, when it is not the one sent to the engines: the original product photo,
+     * while [frontPath] is the garment cut out of it, made once when it was added to the catalogue.
+     */
+    val displayPath: String? = null
 ) {
+    /** The picture to show on screen: the original photo if there is one, else the front picture. */
+    val shownPath: String? get() = displayPath ?: frontPath
+
     fun anchor(landmark: String?): Anchor? = landmark?.let { anchors[it] }
 }
 
@@ -162,7 +181,7 @@ object GarmentCatalog {
      * real garments are written by different tools, so each tool owns one catalog outright and
      * neither can overwrite the other's entries.
      */
-    private val CATALOG_DIRS = listOf("garments", "garments/real")
+    private val CATALOG_DIRS = listOf("garments", "garments/real", "garments/photo")
     private val SCHEMA_VERSIONS = 2..3
 
     private val REQUIRED_ANCHORS = mapOf(
@@ -170,8 +189,19 @@ object GarmentCatalog {
         "lower_body" to listOf("left_hip", "right_hip", "left_knee", "right_knee")
     )
 
+    /** A garment photo's edge is softened over this many px of the photo (about 1-2 px on screen): see [GarmentShading.feather]. */
+    private const val FEATHER_PX = 3
+
     /** Returns only garments that passed validation. Rejects are logged, never thrown. */
     fun load(context: Context): List<Garment> = CATALOG_DIRS.flatMap { loadCatalog(context, it) }
+
+    /**
+     * Whether the AI try-on screens (Photo and Video) offer [garment]. Their trousers are the photo-only ones (the
+     * jeans, 2026-12-04, the owner's choice); the overlay trousers stay on the Live screen only, which cannot draw the
+     * photo-only ones. Tops: all real ones, as before.
+     */
+    fun offeredForAiTryOn(garment: Garment): Boolean =
+        !garment.isPlaceholder && (garment.category != "lower_body" || garment.render == RenderKind.PHOTO)
 
     private fun loadCatalog(context: Context, dir: String): List<Garment> {
         val path = "$dir/catalog.json"
@@ -207,12 +237,13 @@ object GarmentCatalog {
         if (garment.render == RenderKind.MESH && garment.legs != null) {
             // Trousers: no neck opening to clear and no sleeves to draw again on top.
             val photo = decode(context, garment.frontPath ?: return null) ?: return null
-            return GarmentLayers(emptyList(), emptyList(), emptyList(), meshFront = photo,
-                trousers = TrouserMesh(garment).also { it.measure(photo) })
+            val trousers = TrouserMesh(garment).also { it.measure(photo) }        // measured on the hard edge
+            return GarmentLayers(emptyList(), emptyList(), emptyList(),
+                meshFront = GarmentShading.feather(photo, FEATHER_PX), trousers = trousers)
         }
         if (garment.render == RenderKind.MESH) {
             val photo = decode(context, garment.frontPath ?: return null) ?: return null
-            val front = clearNeckOpening(photo, garment.neckOpening)
+            val front = GarmentShading.feather(clearNeckOpening(photo, garment.neckOpening), FEATHER_PX)
             // Weights and the sleeves-only copy are built here, off the UI thread, once.
             val mesh = GarmentMesh(garment)
             mesh.measureTorso(photo)
@@ -269,6 +300,7 @@ object GarmentCatalog {
         val render = when (val kind = json.optString("render", "layers")) {
             "layers" -> RenderKind.LAYERS
             "mesh" -> RenderKind.MESH
+            "photo" -> RenderKind.PHOTO
             else -> throw IllegalArgumentException("unknown render kind '$kind'")
         }
 
@@ -353,7 +385,9 @@ object GarmentCatalog {
             neckOpening = json.optJSONArray("neckOpening")?.let { pts ->
                 (0 until pts.length()).map { point(pts.getJSONObject(it)) }
             } ?: emptyList(),
-            legs = legs
+            legs = legs,
+            describe = json.optString("describe").ifEmpty { null },
+            displayPath = json.optString("display").ifEmpty { null }?.let { "$dir/$it" }
         )
     } catch (e: Exception) {
         Log.e(TAG, "Skipping malformed garment entry", e)
@@ -366,6 +400,14 @@ object GarmentCatalog {
         fun reject(reason: String) {
             Log.e(TAG, "Garment '${garment.id}' rejected: $reason")
             ok = false
+        }
+
+        // A photo-only garment needs only its picture: nothing of it is fitted to the body on the phone.
+        if (garment.render == RenderKind.PHOTO) {
+            val front = garment.frontPath
+            if (front == null) reject("photo garment has no front picture")
+            else if (runCatching { context.assets.open(front).close() }.isFailure) reject("missing picture $front")
+            return ok
         }
 
         REQUIRED_ANCHORS[garment.category]?.forEach { required ->

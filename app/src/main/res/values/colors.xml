@@ -13,4 +13,15 @@
     <color name="home_accent_photo_soft">#33FF8A65</color>
     <color name="home_accent_video">#8C9EFF</color>
     <color name="home_accent_video_soft">#338C9EFF</color>
+    <color name="home_accent_live">#4DD0B5</color>
+    <color name="home_accent_live_soft">#334DD0B5</color>
+    <color name="home_accent_glasses">#CE93D8</color>
+    <color name="home_accent_glasses_soft">#33CE93D8</color>
+    <color name="glasses_suits">#3ECB80</color>
+    <!-- The fit check: fits, may be snug or roomy, will not fit; and its card over a photo or the camera. -->
+    <color name="fit_good">#3ECB80</color>
+    <color name="fit_caution">#FFB74D</color>
+    <color name="fit_warning">#FF6B6B</color>
+    <color name="fit_card">#E6141922</color>
+    <color name="fit_chip_text_on">#FF10141A</color>
 </resources>

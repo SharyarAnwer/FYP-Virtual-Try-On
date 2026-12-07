@@ -1,0 +1,792 @@
+{
+  "schemaVersion": 3,
+  "note": "Photo-only garments: dressed by the AI engines (Photo and Video try-on), not drawn by the Live overlay - so no anchors, sleeves or mesh data (render \"photo\").",
+  "garments": [
+    {
+      "id": "raglan_grey_teal",
+      "name": "Grey & Teal Raglan Waffle Top",
+      "category": "upper_body",
+      "render": "photo",
+      "imageWidth": 774,
+      "imageHeight": 800,
+      "front": "raglan_grey_teal_front.webp",
+      "anchors": {},
+      "colour": {
+        "name": "grey",
+        "hex": "#D6D5DA",
+        "family": "neutral"
+      },
+      "gender": "unisex",
+      "occasion": "casual",
+      "fitStyle": "regular",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "describe": "a long-sleeved waffle-knit raglan top with a crew neck: a light heather-grey body, slate teal-green raglan sleeves, a matching teal neckband and ribbed teal cuffs at the wrists, and a curved hem; the sleeves are long and reach the wrists",
+      "display": "raglan_grey_teal_shown.webp"
+    },
+    {
+      "id": "waffle_tan",
+      "name": "Tan Waffle Thermal",
+      "category": "upper_body",
+      "render": "photo",
+      "imageWidth": 670,
+      "imageHeight": 800,
+      "front": "waffle_tan_front.webp",
+      "anchors": {},
+      "colour": {
+        "name": "brown",
+        "hex": "#9F6834",
+        "family": "warm"
+      },
+      "gender": "unisex",
+      "occasion": "casual",
+      "fitStyle": "relaxed",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "describe": "a tan, golden-brown long-sleeved waffle-knit crew-neck top in one plain colour, with ribbed cuffs at the wrists and a clean, even hem in the same colour; the sleeves are long and reach the wrists",
+      "display": "waffle_tan_shown.webp"
+    },
+    {
+      "id": "stripe_olive",
+      "name": "Olive Striped Long Sleeve",
+      "category": "upper_body",
+      "render": "photo",
+      "imageWidth": 795,
+      "imageHeight": 800,
+      "front": "stripe_olive_front.webp",
+      "anchors": {},
+      "colour": {
+        "name": "green",
+        "hex": "#5B5A3A",
+        "family": "warm"
+      },
+      "gender": "unisex",
+      "occasion": "casual",
+      "fitStyle": "relaxed",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "describe": "a relaxed olive green long-sleeved crew-neck top with dropped shoulders, thin horizontal cream and grey stripes all over and ribbed cuffs at the wrists; the sleeves are long and reach the wrists",
+      "display": "stripe_olive_shown.webp"
+    },
+    {
+      "id": "porsche_tee_brown",
+      "name": "Brown Porsche Oversized Tee",
+      "category": "upper_body",
+      "render": "photo",
+      "imageWidth": 726,
+      "imageHeight": 800,
+      "front": "porsche_tee_brown_front.webp",
+      "back": "porsche_tee_brown_back.webp",
+      "anchors": {},
+      "colour": {
+        "name": "brown",
+        "hex": "#845932",
+        "family": "warm"
+      },
+      "gender": "unisex",
+      "occasion": "casual",
+      "fitStyle": "relaxed",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "describe": "a brown oversized short-sleeved crew-neck T-shirt in plain cotton jersey, with wide short sleeves that end just above the elbows, so the forearms are bare: a loose, boxy body with dropped shoulders and a straight hem below the hips, a thin cream inner neck tape, small white \"911 TURBO\" text on the wearer's right chest and small white \"PORSCHE\" text on the left chest, and a large white \"PORSCHE\" logo with a line drawing of a sports car on the back",
+      "display": "porsche_tee_brown_shown.webp"
+    },
+    {
+      "id": "polo_stripe_black_white",
+      "name": "Black & White Striped Knit Polo",
+      "category": "upper_body",
+      "render": "photo",
+      "imageWidth": 788,
+      "imageHeight": 800,
+      "front": "polo_stripe_black_white_front.webp",
+      "back": "polo_stripe_black_white_back.webp",
+      "anchors": {},
+      "colour": {
+        "name": "black",
+        "hex": "#181818",
+        "family": "neutral"
+      },
+      "gender": "unisex",
+      "occasion": "casual",
+      "fitStyle": "regular",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "describe": "a black and white fine-knit polo shirt with striped short sleeves that end above the elbows, so the forearms are bare: broad black and white vertical stripes of equal width from the shoulders to the hem, a plain black panel down the centre front with a short black zip at the neck instead of buttons, a black knitted collar with a thin white edge, black ribbed sleeve cuffs and a black ribbed hem band, and the same stripes on the back",
+      "display": "polo_stripe_black_white_shown.webp"
+    },
+    {
+      "id": "shirt_black_buttondown",
+      "name": "Black Button-Down Shirt",
+      "category": "upper_body",
+      "render": "photo",
+      "imageWidth": 711,
+      "imageHeight": 800,
+      "front": "shirt_black_buttondown_front.webp",
+      "back": "shirt_black_buttondown_back.webp",
+      "anchors": {},
+      "colour": {
+        "name": "black",
+        "hex": "#212121",
+        "family": "neutral"
+      },
+      "gender": "unisex",
+      "occasion": "smart-casual",
+      "fitStyle": "regular",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "describe": "a black long-sleeved button-down shirt in one plain matte black fabric, with long sleeves that reach the wrists and end in flat buttoned cuffs: a pointed collar whose tips are held by small buttons, a narrow front placket with small black buttons from the collar to the hem, a gently curved hem, and a yoke seam and a box pleat on the back",
+      "display": "shirt_black_buttondown_shown.webp"
+    },
+    {
+      "id": "jeans_lightwash",
+      "name": "Light Wash Slim Jeans",
+      "category": "lower_body",
+      "render": "photo",
+      "imageWidth": 639,
+      "imageHeight": 1067,
+      "front": "jeans_lightwash_front.webp",
+      "back": "jeans_lightwash_back.webp",
+      "anchors": {},
+      "colour": {
+        "name": "light blue",
+        "hex": "#91A2BF",
+        "family": "cool"
+      },
+      "gender": "male",
+      "occasion": "casual",
+      "fitStyle": "slim",
+      "legShape": "tapered",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ]
+    },
+    {
+      "id": "jeans_midwash",
+      "name": "Mid Wash Faded Jeans",
+      "category": "lower_body",
+      "render": "photo",
+      "imageWidth": 685,
+      "imageHeight": 1084,
+      "front": "jeans_midwash_front.webp",
+      "back": "jeans_midwash_back.webp",
+      "anchors": {},
+      "colour": {
+        "name": "mid blue",
+        "hex": "#687B99",
+        "family": "cool"
+      },
+      "gender": "male",
+      "occasion": "casual",
+      "fitStyle": "slim",
+      "legShape": "tapered",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ]
+    },
+    {
+      "id": "jeans_black",
+      "name": "Black Slim Jeans",
+      "category": "lower_body",
+      "render": "photo",
+      "imageWidth": 611,
+      "imageHeight": 1067,
+      "front": "jeans_black_front.webp",
+      "back": "jeans_black_back.webp",
+      "anchors": {},
+      "colour": {
+        "name": "black",
+        "hex": "#2A2A2A",
+        "family": "neutral"
+      },
+      "gender": "male",
+      "occasion": "casual",
+      "fitStyle": "slim",
+      "legShape": "tapered",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ]
+    },
+    {
+      "id": "jeans_darkindigo",
+      "name": "Dark Indigo Faded Jeans",
+      "category": "lower_body",
+      "render": "photo",
+      "imageWidth": 701,
+      "imageHeight": 1070,
+      "front": "jeans_darkindigo_front.webp",
+      "back": "jeans_darkindigo_back.webp",
+      "anchors": {},
+      "colour": {
+        "name": "navy",
+        "hex": "#292C3E",
+        "family": "cool"
+      },
+      "gender": "male",
+      "occasion": "casual",
+      "fitStyle": "slim",
+      "legShape": "tapered",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ]
+    },
+    {
+      "id": "jeans_rinse",
+      "name": "Indigo Rinse Jeans",
+      "category": "lower_body",
+      "render": "photo",
+      "imageWidth": 594,
+      "imageHeight": 1190,
+      "front": "jeans_rinse_front.webp",
+      "back": "jeans_rinse_back.webp",
+      "anchors": {},
+      "colour": {
+        "name": "navy",
+        "hex": "#333446",
+        "family": "cool"
+      },
+      "gender": "male",
+      "occasion": "casual",
+      "fitStyle": "slim",
+      "legShape": "tapered",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ]
+    }
+  ],
+  "removed": [
+    {
+      "id": "raglan_navy_charcoal",
+      "name": "Navy Raglan Waffle Top",
+      "category": "upper_body",
+      "render": "photo",
+      "imageWidth": 800,
+      "imageHeight": 785,
+      "front": "raglan_navy_charcoal_front.webp",
+      "anchors": {},
+      "colour": {
+        "name": "navy",
+        "hex": "#202636",
+        "family": "neutral"
+      },
+      "gender": "unisex",
+      "occasion": "casual",
+      "fitStyle": "regular",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "describe": "a long-sleeved waffle-knit raglan top with a crew neck: a navy blue body, charcoal-grey raglan sleeves and a charcoal neckband, ribbed charcoal cuffs at the wrists and a curved hem; the sleeves are long and reach the wrists",
+      "display": "raglan_navy_charcoal_shown.webp"
+    },
+    {
+      "id": "waffle_olive",
+      "name": "Olive Waffle Thermal",
+      "category": "upper_body",
+      "render": "photo",
+      "imageWidth": 650,
+      "imageHeight": 800,
+      "front": "waffle_olive_front.webp",
+      "anchors": {},
+      "colour": {
+        "name": "green",
+        "hex": "#353324",
+        "family": "warm"
+      },
+      "gender": "unisex",
+      "occasion": "casual",
+      "fitStyle": "relaxed",
+      "suitableBodyTypes": [
+        "slim",
+        "average",
+        "broad"
+      ],
+      "sizes": [
+        {
+          "label": "S",
+          "shoulderToTorsoRatio": {
+            "min": 0.58,
+            "max": 0.7
+          },
+          "heightRangeCm": {
+            "min": 150,
+            "max": 168
+          }
+        },
+        {
+          "label": "M",
+          "shoulderToTorsoRatio": {
+            "min": 0.68,
+            "max": 0.8
+          },
+          "heightRangeCm": {
+            "min": 165,
+            "max": 180
+          }
+        },
+        {
+          "label": "L",
+          "shoulderToTorsoRatio": {
+            "min": 0.78,
+            "max": 0.92
+          },
+          "heightRangeCm": {
+            "min": 177,
+            "max": 196
+          }
+        }
+      ],
+      "describe": "a dark olive green long-sleeved waffle-knit crew-neck top in one plain colour, with ribbed cuffs at the wrists and a clean, even hem in the same colour; the sleeves are long and reach the wrists",
+      "display": "waffle_olive_shown.webp"
+    }
+  ],
+  "removedNote": "Taken out of the app on 2026-12-06 at the owner's request (Navy Raglan Waffle Top, Olive Waffle Thermal). The app and the PC runner read only \"garments\"; move an entry back there to offer it again. Their pictures are kept in this folder."
+}

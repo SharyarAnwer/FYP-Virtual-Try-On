@@ -4,10 +4,15 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
+import android.graphics.Shader
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
@@ -167,6 +172,46 @@ class OverlayView @JvmOverloads constructor(
          * shiver out without a lag you would notice at arm's length.
          */
         const val SMOOTHING = 0.6f
+
+        /**
+         * The landmarks' smoothing since part C of the live plan: a One-Euro filter (Casiez et al., CHI 2012), in
+         * place of the fixed [SMOOTHING]. It smooths hard while the body is still - the cutoff is [EURO_MIN_CUTOFF]
+         * Hz, about four times steadier than [SMOOTHING] at 20 frames a second - and less the faster a point moves
+         * ([EURO_BETA] Hz more per picture-width a second), so the clothes neither shiver standing still nor trail
+         * a quick move. Positions are fractions of the picture; [EURO_D_CUTOFF] smooths the speed it judges by.
+         */
+        const val EURO_MIN_CUTOFF = 1.2f
+        const val EURO_BETA = 6f
+        const val EURO_D_CUTOFF = 1f
+
+        /**
+         * Hands in front of the clothes: each hand, from a little past the wrist (the cuff stays) to its fingertips
+         * ([HAND_REACH] times the wrist's distance to the hand points), is cut out of the drawn clothes, so the
+         * wearer's own hand shows over the shirt or trousers. With a short-sleeved top the forearm too. Widths as
+         * shares of the shoulders' spacing.
+         */
+        const val HAND_REACH = 2.6f
+        const val HAND_FROM = 0.2f
+        const val HAND_WIDTH = 0.22f
+        const val FOREARM_WIDTH = 0.17f
+        /** A sleeve longer than this share of the torso's length reaches the forearm: a long-sleeved top. */
+        const val LONG_SLEEVE = 0.65f
+
+        /**
+         * Rounded shading on the clothes ([GarmentShading.light]): across the body, out to [LIGHT_REACH] times the
+         * shoulders' spacing either side of its middle, the cloth darkens to [LIGHT_EDGE] as it turns away; the
+         * brightest line moves [LIGHT_SHIFT] of the way toward the lit side, and the far side is up to [LIGHT_FAR]
+         * darker. [LIGHT_SMOOTHING] per frame, so it does not flicker.
+         */
+        const val LIGHT_REACH = 1.25f
+        const val LIGHT_EDGE = 0.62f
+        const val LIGHT_SHIFT = 0.35f
+        const val LIGHT_FAR = 0.12f
+        const val LIGHT_SMOOTHING = 0.15f
+        private val LIGHT_STOPS = FloatArray(9) { it / 8f }
+
+        /** How long a newly dressed frame takes to fade in over the last one (Real look), ms. */
+        const val KEY_FADE_MS = 450L
 
         /**
          * MediaPipe's 33-point pose topology, as index pairs.
@@ -506,10 +551,48 @@ class OverlayView @JvmOverloads constructor(
     enum class Slot { TOP, BOTTOM }
 
     /** One slot's garment, ready to draw: layered (M3.5), a mesh shirt (M3.6) or trousers (M4). */
-    private class Worn(val layered: GarmentRender?, val meshed: MeshRender?, val trousers: TrouserRender?)
+    private class Worn(val layered: GarmentRender?, val meshed: MeshRender?, val trousers: TrouserRender?,
+                       val bareForearms: Boolean = true)
 
     @Volatile private var top: Worn? = null
     @Volatile private var bottom: Worn? = null
+
+    /** Live try-on's Real look: a dressed frame cut into parts (see [DressedKey]), each moved with its joints. */
+    private class KeyRender(val key: DressedKey) {
+        val anchors: Array<Anchor?> = Array(DressedKey.JOINTS) { i -> key.joint(i)?.let { Anchor(it.first, it.second) } }
+        val matrices = Array(DressedKey.Bone.values().size) { Matrix() }
+        val draw = Matrix()
+    }
+
+    @Volatile private var dressedKey: KeyRender? = null
+    /** The dressed frame before the newest, faded out over [KEY_FADE_MS] while the newest fades in. UI thread. */
+    private var fadingKey: KeyRender? = null
+    private var fadeStartMs = 0L
+    private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    /** Puts on a dressed frame (Real look), or takes it off with null. A new one fades in over the last. UI thread. */
+    fun setDressedKey(key: DressedKey?) {
+        val old = dressedKey
+        fadingKey = if (key != null) old else null
+        fadeStartMs = SystemClock.uptimeMillis()
+        dressedKey = key?.let { KeyRender(it) }
+        postInvalidate()
+    }
+
+    /** The latest (smoothed) pose in this view's pixels - x, y, visibility per landmark - or null. UI thread. */
+    fun poseInView(): FloatArray? {
+        val p = pose ?: return null
+        if (imageWidth <= 0 || imageHeight <= 0 || width <= 0 || height <= 0) return null
+        computeMapping()
+        val n = p.size / STRIDE
+        return FloatArray(n * 3).also { out ->
+            for (i in 0 until n) {
+                out[i * 3] = viewX(p, i)
+                out[i * 3 + 1] = viewY(p, i)
+                out[i * 3 + 2] = p[i * STRIDE + 2]
+            }
+        }
+    }
 
     /** Latest body-width snapshot from [BodyWidthMeter], or null. Drawn with the skeleton. */
     @Volatile private var bodyWidths: FloatArray? = null
@@ -603,9 +686,32 @@ class OverlayView @JvmOverloads constructor(
     /** The glasses drawn last frame, so their smoothing can be reset when the face is lost. */
     private var glasses: Glasses3D? = null
 
+    /**
+     * The 3D engine that draws the glasses with real materials (MainActivity gives it), or null. While it
+     * cannot draw a pair, that pair is drawn on this view's Canvas by [Glasses3D] alone, as before.
+     */
+    var glassesScene: GlassesScene? = null
+
+    /** The 3D look (true) or the simple drawing (false), as chosen on the Glasses try-on screen. UI thread. */
+    var glassesIn3D = true
+        set(value) {
+            field = value
+            postInvalidate()
+        }
+
     /** Mean time spent drawing the glasses, ms, smoothed over recent frames; NaN before any. */
     @Volatile var glassesMs: Double = Double.NaN
         private set
+
+    /** The room's light from the camera picture, for the glasses (see MainActivity.sceneLight), or null. */
+    @Volatile private var sceneLight: FloatArray? = null
+
+    fun setSceneLight(light: FloatArray?) {
+        sceneLight = light
+    }
+
+    /** Whether Face Mesh found a face in the latest frame (it runs only while glasses are on or the face is measured). */
+    val faceSeen: Boolean get() = face != null
 
     /** Publishes Face Mesh points for the glasses; the next [setPose] triggers the redraw. */
     fun setFace(points: FloatArray?) {
@@ -639,7 +745,7 @@ class OverlayView @JvmOverloads constructor(
             }
         }
         val worn = if (layered == null && meshed == null && trousers == null) null
-            else Worn(layered, meshed, trousers)
+            else Worn(layered, meshed, trousers, garment?.let { shortSleeved(it) } ?: true)
         when (slot) {
             Slot.TOP -> top = worn
             Slot.BOTTOM -> bottom = worn
@@ -672,15 +778,246 @@ class OverlayView @JvmOverloads constructor(
             pose = null
         } else {
             val prev = previous
-            if (prev != null && prev.size == next.size) {
-                for (i in next.indices) {
-                    next[i] = prev[i] + SMOOTHING * (next[i] - prev[i])
-                }
-            }
+            euro.filter(next, if (prev != null && prev.size == next.size) prev else null, SystemClock.uptimeMillis())
             previous = next
             pose = next
+            measureSpeed(next)
         }
         postInvalidate()
+    }
+
+    /** The landmarks' One-Euro filter state (see [EURO_MIN_CUTOFF]). Analysis thread only. */
+    private class OneEuro {
+        private var speed = FloatArray(0)
+        private var lastMs = 0L
+
+        /** Smooths [next] in place against [prev] (null: start afresh). Visibility keeps the plain smoothing. */
+        fun filter(next: FloatArray, prev: FloatArray?, nowMs: Long) {
+            if (prev == null || speed.size != next.size) {
+                speed = FloatArray(next.size)
+                lastMs = nowMs
+                return
+            }
+            val dt = (nowMs - lastMs).coerceIn(1L, 500L) / 1000f
+            lastMs = nowMs
+            val aSpeed = alpha(EURO_D_CUTOFF, dt)
+            for (i in next.indices) {
+                if (i % STRIDE == 2) {
+                    next[i] = prev[i] + SMOOTHING * (next[i] - prev[i])
+                    continue
+                }
+                speed[i] += aSpeed * ((next[i] - prev[i]) / dt - speed[i])
+                val a = alpha(EURO_MIN_CUTOFF + EURO_BETA * abs(speed[i]), dt)
+                next[i] = prev[i] + a * (next[i] - prev[i])
+            }
+        }
+
+        private fun alpha(cutoff: Float, dt: Float): Float {
+            val tau = 1f / (2f * Math.PI.toFloat() * cutoff)
+            return 1f / (1f + tau / dt)
+        }
+    }
+
+    private val euro = OneEuro()
+
+    /** Whether any clothes are worn (catalogue, Real look or Live AI): they are then drawn on a layer of their own. */
+    val wearing: Boolean get() = top != null || bottom != null || dressedKey != null || liveGarment != null
+
+    /**
+     * How fast the body is moving: its torso's middle, in shoulder widths a second, smoothed. Live AI waits for a
+     * fairly still moment to send a frame (a frame taken mid-move is blurred). Any thread.
+     */
+    @Volatile var bodySpeed = 0f
+        private set
+    private var speedX = Float.NaN
+    private var speedY = Float.NaN
+    private var speedMs = 0L
+
+    private fun measureSpeed(p: FloatArray) {
+        val now = SystemClock.uptimeMillis()
+        if (p.size <= RIGHT_HIP * STRIDE + 2 || imageWidth <= 0) return
+        fun px(i: Int) = p[i * STRIDE] * imageWidth
+        fun py(i: Int) = p[i * STRIDE + 1] * imageHeight
+        val cx = (px(LEFT_SHOULDER) + px(RIGHT_SHOULDER) + px(LEFT_HIP) + px(RIGHT_HIP)) / 4f
+        val cy = (py(LEFT_SHOULDER) + py(RIGHT_SHOULDER) + py(LEFT_HIP) + py(RIGHT_HIP)) / 4f
+        val shoulders = hypot(px(LEFT_SHOULDER) - px(RIGHT_SHOULDER), py(LEFT_SHOULDER) - py(RIGHT_SHOULDER))
+        if (!speedX.isNaN() && shoulders > 1f) {
+            val dt = ((now - speedMs).coerceIn(1L, 500L)) / 1000f
+            val v = hypot(cx - speedX, cy - speedY) / shoulders / dt
+            bodySpeed += 0.3f * (v - bodySpeed)
+        }
+        speedX = cx; speedY = cy; speedMs = now
+    }
+
+    /** Live AI's garment on the body ([LiveGarment]), and the one before it fading out while it fades in. UI thread. */
+    private var liveGarment: LiveGarment? = null
+    private var fadingGarment: LiveGarment? = null
+    private var garmentFadeMs = 0L
+    private val livePaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private var livePose = FloatArray(0)
+
+    /** Puts on Live AI's newest garment (null: takes it off). The last one fades out under it. UI thread. */
+    fun setLiveGarment(garment: LiveGarment?) {
+        fadingGarment = if (garment != null) liveGarment else null
+        garmentFadeMs = SystemClock.uptimeMillis()
+        liveGarment = garment
+        postInvalidate()
+    }
+
+    /** Draws Live AI's garment(s) where the body is now. Returns whether anything was drawn. */
+    private fun drawLiveGarments(canvas: Canvas, p: FloatArray): Boolean {
+        val g = liveGarment ?: return false
+        val n = p.size / STRIDE
+        if (livePose.size != n * 3) livePose = FloatArray(n * 3)
+        for (i in 0 until n) {
+            livePose[i * 3] = viewX(p, i)
+            livePose[i * 3 + 1] = viewY(p, i)
+            livePose[i * 3 + 2] = p[i * STRIDE + 2]
+        }
+        val t = ((SystemClock.uptimeMillis() - garmentFadeMs).toFloat() / KEY_FADE_MS).coerceIn(0f, 1f)
+        var drawn = false
+        val old = fadingGarment
+        if (old != null && t < 1f) {
+            if (old.place(livePose)) {
+                livePaint.alpha = 255
+                canvas.drawBitmapMesh(old.texture, LiveGarment.COLS, LiveGarment.ROWS, old.verts, 0, null, 0, livePaint)
+                drawn = true
+            }
+            postInvalidateOnAnimation()
+        } else {
+            fadingGarment = null
+        }
+        if (g.place(livePose)) {
+            livePaint.alpha = if (old != null && t < 1f) (t * 255).toInt() else 255
+            canvas.drawBitmapMesh(g.texture, LiveGarment.COLS, LiveGarment.ROWS, g.verts, 0, null, 0, livePaint)
+            drawn = true
+        }
+        return drawn
+    }
+
+    /**
+     * Whether catalogue clothes are worn without a Real look frame: only they take on the camera's light and folds
+     * ([GarmentShading]). A Real look frame is the camera picture dressed by the AI, already lit; shading it again
+     * would darken it twice.
+     */
+    val wantsShading: Boolean get() = (top != null || bottom != null) && dressedKey == null
+
+    /** The room's light on the clothes from the latest camera frame ([GarmentShading.light]), or null. */
+    @Volatile private var clothesLight: ClothesLight? = null
+
+    /** Publishes a frame's light ([GarmentShading.light]); the next [setPose] triggers the redraw. */
+    fun setClothesLight(light: ClothesLight?) {
+        clothesLight = light
+    }
+
+    // The light as drawn, smoothed (UI thread).
+    private var lightGain = 1f
+    private var lightR = 1f
+    private var lightG = 1f
+    private var lightB = 1f
+    private var lightSide = 0f
+    private val lightColours = IntArray(9)
+    private val shadingPaint = Paint().apply {
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.MULTIPLY)
+    }
+    private val handPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+    }
+
+    /**
+     * Rounded shading multiplied over the clothes' layer: a gradient across the body, perpendicular to the spine,
+     * brightest a little toward the lit side and darkening toward each side (see [LIGHT_EDGE]), in the room's
+     * brightness and colour. Multiplying touches only what is drawn: the camera picture around stays as it is.
+     */
+    private fun shadeClothes(canvas: Canvas, p: FloatArray, light: ClothesLight, shoulders: Float) {
+        lightGain += LIGHT_SMOOTHING * (light.gain - lightGain)
+        lightR += LIGHT_SMOOTHING * (light.r - lightR)
+        lightG += LIGHT_SMOOTHING * (light.g - lightG)
+        lightB += LIGHT_SMOOTHING * (light.b - lightB)
+        lightSide += LIGHT_SMOOTHING * (light.side - lightSide)
+        // Across the body, pointing to the picture's right; centred between the shoulders and the hips.
+        var ax = viewX(p, RIGHT_SHOULDER) - viewX(p, LEFT_SHOULDER)
+        var ay = viewY(p, RIGHT_SHOULDER) - viewY(p, LEFT_SHOULDER)
+        val al = hypot(ax, ay)
+        ax /= al; ay /= al
+        if (ax < 0f) {
+            ax = -ax; ay = -ay
+        }
+        var cx = (viewX(p, LEFT_SHOULDER) + viewX(p, RIGHT_SHOULDER)) / 2f
+        var cy = (viewY(p, LEFT_SHOULDER) + viewY(p, RIGHT_SHOULDER)) / 2f
+        if (visible(p, LEFT_HIP) && visible(p, RIGHT_HIP)) {
+            cx = (cx + (viewX(p, LEFT_HIP) + viewX(p, RIGHT_HIP)) / 2f) / 2f
+            cy = (cy + (viewY(p, LEFT_HIP) + viewY(p, RIGHT_HIP)) / 2f) / 2f
+        }
+        val half = LIGHT_REACH * shoulders
+        val side = lightSide
+        val centre = side * LIGHT_SHIFT
+        for (k in LIGHT_STOPS.indices) {
+            val t = LIGHT_STOPS[k] * 2f - 1f                        // -1 (left) .. 1 (right)
+            val d = (abs(t - centre) / (1f + abs(centre))).coerceIn(0f, 1f)
+            var shade = 1f - (1f - LIGHT_EDGE) * d * d
+            shade *= 1f - LIGHT_FAR * (-Math.signum(side) * t).coerceIn(0f, 1f) * abs(side)
+            shade *= lightGain
+            lightColours[k] = Color.rgb((255 * shade * lightR).toInt().coerceIn(0, 255),
+                (255 * shade * lightG).toInt().coerceIn(0, 255), (255 * shade * lightB).toInt().coerceIn(0, 255))
+        }
+        shadingPaint.shader = LinearGradient(cx - ax * half, cy - ay * half, cx + ax * half, cy + ay * half,
+            lightColours, LIGHT_STOPS, Shader.TileMode.CLAMP)
+        canvas.drawPaint(shadingPaint)
+    }
+
+    /**
+     * Whether [garment]'s sleeves stop above the forearm: from the catalogue's armholes (the cuff's distance from the
+     * shoulder against the torso's length), or, for a layered garment, whether it has forearm layers.
+     */
+    private fun shortSleeved(garment: Garment): Boolean {
+        if (garment.category == "lower_body") return true
+        if (garment.parts.isNotEmpty()) return garment.parts.none { it.name.contains("forearm") }
+        val shoulderY = listOfNotNull(garment.anchor("left_shoulder"), garment.anchor("right_shoulder")).map { it.y }.average()
+        val hipY = listOfNotNull(garment.anchor("left_hip"), garment.anchor("right_hip")).map { it.y }.average()
+        val torso = (hipY - shoulderY).toFloat()
+        if (torso.isNaN() || torso <= 0f) return true
+        val sleeves = garment.armholes.values.mapNotNull { h ->
+            val outer = h.cuffOuter ?: return@mapNotNull null
+            val inner = h.cuffInner ?: return@mapNotNull null
+            hypot((outer.x + inner.x) / 2f - h.shoulder.x, (outer.y + inner.y) / 2f - h.shoulder.y)
+        }
+        return sleeves.isEmpty() || sleeves.average().toFloat() / torso < LONG_SLEEVE
+    }
+
+    /**
+     * After the clothes are drawn on their own layer: the camera frame's light and folds multiplied over them
+     * ([GarmentShading]), then the wearer's hands (and bare forearms) cut out of them, so they show in front.
+     */
+    private fun finishClothes(canvas: Canvas, p: FloatArray) {
+        if (!visible(p, LEFT_SHOULDER) || !visible(p, RIGHT_SHOULDER)) return
+        val shoulders = hypot(viewX(p, LEFT_SHOULDER) - viewX(p, RIGHT_SHOULDER), viewY(p, LEFT_SHOULDER) - viewY(p, RIGHT_SHOULDER))
+        clothesLight?.takeIf { wantsShading && shoulders > 1f }?.let { shadeClothes(canvas, p, it, shoulders) }
+        // Live AI's garment: whether its sleeves are long is not known, so only the hands are cut out of it.
+        val forearms = if (liveGarment != null) false else top?.bareForearms ?: true
+        for (side in 0..1) {
+            val elbow = if (side == 0) LEFT_ELBOW else RIGHT_ELBOW
+            val wrist = 15 + side
+            val pinky = 17 + side
+            val index = 19 + side
+            if (!visible(p, wrist)) continue
+            val wx = viewX(p, wrist)
+            val wy = viewY(p, wrist)
+            if (visible(p, index) && visible(p, pinky)) {
+                val tx = wx + HAND_REACH * ((viewX(p, index) + viewX(p, pinky)) / 2f - wx)
+                val ty = wy + HAND_REACH * ((viewY(p, index) + viewY(p, pinky)) / 2f - wy)
+                handPaint.strokeWidth = HAND_WIDTH * shoulders
+                canvas.drawLine(wx + HAND_FROM * (tx - wx), wy + HAND_FROM * (ty - wy), tx, ty, handPaint)
+            }
+            if (forearms && visible(p, elbow)) {
+                val ex = viewX(p, elbow)
+                val ey = viewY(p, elbow)
+                handPaint.strokeWidth = FOREARM_WIDTH * shoulders
+                canvas.drawLine(ex + 0.15f * (wx - ex), ey + 0.15f * (wy - ey), wx, wy, handPaint)
+            }
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -694,12 +1031,32 @@ class OverlayView @JvmOverloads constructor(
 
         computeMapping()
         val faceSeen = computeFace(snapshot)
-        val checkpoint = canvas.save()
+        // The clothes on a layer of their own, so the camera's light can be multiplied over them alone and the
+        // hands cut out of them (finishClothes); without clothes, no layer is needed.
+        val checkpoint = if (wearing) canvas.saveLayer(null, null) else canvas.save()
         if (faceSeen) canvas.clipOutPath(facePath)
         // The bottom first, so a shirt's hem covers the trousers' waistband, as when it is worn out.
         val wearingBottom = bottom?.let { drawGarment(canvas, snapshot, it) } ?: false
         val wearingTop = top?.let { drawGarment(canvas, snapshot, it) } ?: false
-        val wearingGarment = wearingBottom || wearingTop
+        // Real look: the dressed frame's parts, the one before it fading out underneath while a new one arrives.
+        var wearingKey = false
+        val key = dressedKey
+        val fading = fadingKey
+        if (key != null) {
+            val t = ((SystemClock.uptimeMillis() - fadeStartMs).toFloat() / KEY_FADE_MS).coerceIn(0f, 1f)
+            if (fading != null && t < 1f) {
+                drawKey(canvas, snapshot, fading, 255)
+                wearingKey = drawKey(canvas, snapshot, key, (t * 255).toInt())
+                postInvalidateOnAnimation()
+            } else {
+                fadingKey = null
+                wearingKey = drawKey(canvas, snapshot, key, 255)
+            }
+        }
+        // Live AI: the AI-worn clothes, kept on the body.
+        val wearingLive = drawLiveGarments(canvas, snapshot)
+        val wearingGarment = wearingBottom || wearingTop || wearingKey || wearingLive
+        if (wearingGarment) finishClothes(canvas, snapshot)
         canvas.restoreToCount(checkpoint)
         drawGlasses(canvas)
         if (showSkeleton) {
@@ -719,16 +1076,22 @@ class OverlayView @JvmOverloads constructor(
         val f = face
         if (f == null || imageWidth <= 0 || imageHeight <= 0) {
             glasses?.reset()
+            glassesScene?.hide()
             return
         }
         computeMapping()
         val pair = glassesPair
-        val glasses = glassesById.getOrPut(pair?.id ?: "") {
+        val key = pair?.id ?: ""
+        val glasses = glassesById.getOrPut(key) {
             Glasses3D(if (pair != null) GlassesShape.load(context, pair) else GlassesShape.builtIn())
         }
         this.glasses = glasses
         val startNs = System.nanoTime()
-        glasses.draw(canvas, f, imageWidth, imageHeight, mapping[0], mapping[1], mapping[2])
+        // With the 3D engine only the shadow and the lenses' sheen are drawn here, the glasses over them there.
+        val scene = if (!glassesIn3D) null else glassesScene?.takeIf { it.usable && it.canDraw(key, glasses.shape) }
+        glasses.draw(canvas, f, imageWidth, imageHeight, mapping[0], mapping[1], mapping[2], sceneLight,
+            onCanvas = scene == null)
+        if (scene != null) scene.show(key, glasses) else glassesScene?.hide()
         val ms = (System.nanoTime() - startNs) / 1_000_000.0
         val last = glassesMs
         glassesMs = if (last.isNaN()) ms else last + 0.1 * (ms - last)
@@ -861,6 +1224,56 @@ class OverlayView @JvmOverloads constructor(
             r.seams[i]?.let { canvas.drawBitmap(it, r.matrices[i], garmentPaint) }
         }
         return true
+    }
+
+    /**
+     * Draws a dressed frame's parts (Real look). Each bone's transform is found as for the catalogue clothes: the
+     * shirt's body by both shoulders and the hips' middle, the trousers' seat by both hips and the knees' middle,
+     * each limb by its two joints, and a bone whose joints are unseen takes its parent's. Returns whether drawn.
+     */
+    private fun drawKey(canvas: Canvas, p: FloatArray, r: KeyRender, alpha: Int): Boolean {
+        if (!visible(p, LEFT_SHOULDER) || !visible(p, RIGHT_SHOULDER) ||
+            !visible(p, LEFT_HIP) || !visible(p, RIGHT_HIP)) return false
+        val a = r.anchors
+        val handedness = computeTorso(p, a[LEFT_SHOULDER] ?: return false, a[RIGHT_SHOULDER] ?: return false,
+            a[LEFT_HIP] ?: return false, a[RIGHT_HIP] ?: return false)
+        if (handedness == 0f) return false
+        for (bone in DressedKey.Bone.values()) {
+            val m = r.matrices[bone.ordinal]
+            val placed = when (bone.kind) {
+                DressedKey.Bone.Kind.TORSO -> {
+                    m.set(torsoMatrix)
+                    true
+                }
+                DressedKey.Bone.Kind.PELVIS -> pelvisMatrix(p, a, m)
+                DressedKey.Bone.Kind.SEGMENT -> segmentMatrix(a[bone.from], a[bone.to], bone.from, bone.to, p, handedness, m)
+            }
+            if (!placed) m.set(if (bone.parent >= 0) r.matrices[bone.parent] else torsoMatrix)
+        }
+        keyPaint.alpha = alpha
+        for (part in r.key.parts) {
+            r.draw.set(r.matrices[part.bone.ordinal])
+            r.draw.preTranslate(part.left, part.top)
+            canvas.drawBitmap(part.bitmap, r.draw, keyPaint)
+        }
+        return true
+    }
+
+    /** The trousers' seat: both hips and the knees' middle, from the dressed frame to now. False if a knee is unseen. */
+    private fun pelvisMatrix(p: FloatArray, a: Array<Anchor?>, out: Matrix): Boolean {
+        val lh = a[LEFT_HIP] ?: return false
+        val rh = a[RIGHT_HIP] ?: return false
+        val lk = a[LEFT_KNEE] ?: return false
+        val rk = a[RIGHT_KNEE] ?: return false
+        if (!visible(p, LEFT_KNEE) || !visible(p, RIGHT_KNEE)) return false
+        src[0] = lh.x; src[1] = lh.y
+        src[2] = rh.x; src[3] = rh.y
+        src[4] = (lk.x + rk.x) / 2f; src[5] = (lk.y + rk.y) / 2f
+        dst[0] = viewX(p, LEFT_HIP); dst[1] = viewY(p, LEFT_HIP)
+        dst[2] = viewX(p, RIGHT_HIP); dst[3] = viewY(p, RIGHT_HIP)
+        dst[4] = (viewX(p, LEFT_KNEE) + viewX(p, RIGHT_KNEE)) / 2f
+        dst[5] = (viewY(p, LEFT_KNEE) + viewY(p, RIGHT_KNEE)) / 2f
+        return out.setPolyToPoly(src, 0, dst, 0, 3)
     }
 
     /**

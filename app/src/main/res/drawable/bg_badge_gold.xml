@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The round, softly tinted gold badge behind the "Your own clothes" icon. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/own_accent_soft" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/own_accent" />
+</shape>

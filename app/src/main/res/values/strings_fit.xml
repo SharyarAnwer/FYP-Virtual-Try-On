@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The fit warning engine (FitCheck.kt, FitCardView): will a garment, in the size picked, fit the wearer? -->
+<resources>
+    <string name="fit_title">Fit check</string>
+    <string name="fit_good">Size %1$s fits you well</string>
+    <string name="fit_good_detail">It matches your measurements.</string>
+    <string name="fit_good_height">It suits your height (%1$d cm).</string>
+    <string name="fit_snug">Size %1$s may feel snug</string>
+    <string name="fit_snug_detail">It may be %1$s.</string>
+    <string name="fit_more_room">For more room, try %1$s.</string>
+    <string name="fit_roomy">Size %1$s may be a bit roomy</string>
+    <string name="fit_roomy_detail">It may be %1$s.</string>
+    <string name="fit_closer">For a closer fit, try %1$s.</string>
+    <string name="fit_small">Size %1$s is too small for you</string>
+    <string name="fit_small_likely">Size %1$s is likely too small for you</string>
+    <string name="fit_big">Size %1$s is too big for you</string>
+    <string name="fit_big_likely">Size %1$s is likely too big for you</string>
+    <string name="fit_poor">Size %1$s won\'t fit you well</string>
+    <string name="fit_poor_likely">Size %1$s likely won\'t fit you well</string>
+    <string name="fit_would">It would be %1$s.</string>
+    <string name="fit_would_likely">It would likely be %1$s.</string>
+    <string name="fit_try">Size %1$s should fit you.</string>
+    <string name="fit_closest">Size %1$s is the closest fit.</string>
+    <string name="fit_no_size">It\'s the closest size we have.</string>
+    <string name="fit_compact_try">%1$s · try %2$s</string>
+    <!-- The same, short, for Live try-on's one line over the camera picture. -->
+    <string name="fit_c_good">%1$s fits you well</string>
+    <string name="fit_c_snug">%1$s may be snug</string>
+    <string name="fit_c_roomy">%1$s may be roomy</string>
+    <string name="fit_c_small">%1$s is too small</string>
+    <string name="fit_c_small_likely">%1$s is likely too small</string>
+    <string name="fit_c_big">%1$s is too big</string>
+    <string name="fit_c_big_likely">%1$s is likely too big</string>
+    <string name="fit_c_poor">%1$s will not fit well</string>
+    <string name="fit_and">and</string>
+    <string name="fit_tight_around">tight around the %1$s</string>
+    <string name="fit_loose_around">loose around the %1$s</string>
+    <string name="fit_two">%1$s, and %2$s</string>
+    <string name="fit_area_chest">chest</string>
+    <string name="fit_area_shoulders">shoulders</string>
+    <string name="fit_area_waist">waist</string>
+    <string name="fit_area_hips">hips</string>
+    <string name="fit_short_body">short in the body and sleeves</string>
+    <string name="fit_long_body">long in the body and sleeves</string>
+    <string name="fit_short_leg">short in the leg</string>
+    <string name="fit_long_leg">long in the leg</string>
+    <string name="fit_from_photos">From your Photo try-on measurements</string>
+    <string name="fit_from_photos_rough">From your Photo try-on measurements (approximate)</string>
+    <string name="fit_from_live">Measured live from the camera (approximate)</string>
+    <string name="fit_from_height">From your height only (%1$d cm). Take Photo try-on photos for a full check.</string>
+    <string name="fit_unknown">Add your height in Profile, or take Photo try-on photos, to check the fit</string>
+    <string name="fit_measuring">Checking your fit… step back so your whole body is in view</string>
+    <string name="fit_size_desc">Size %1$s</string>
+    <string name="fit_size_best_desc">Size %1$s, the best fit for you</string>
+</resources>

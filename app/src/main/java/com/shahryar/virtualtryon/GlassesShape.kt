@@ -47,6 +47,8 @@ class GlassesShape(
     val colours: IntArray,
     /** Per triangle: [PART_FRAME], [PART_ARM] or [PART_EAR]. */
     val parts: ByteArray,
+    /** Per triangle: part of a lens (it gets the glass sheen, and casts a lighter shadow). */
+    val lens: BooleanArray,
     /** Per triangle: 0 not metal, 1 metal - shaded by reflection rather than by its colour alone. */
     val metallic: FloatArray,
     /** Per triangle: 0 mirror-smooth, sharp highlights, to 1 matt, none. */
@@ -171,6 +173,7 @@ class GlassesShape(
             val normals = FloatArray(count * 9)
             val colours = IntArray(count * 3)
             val parts = ByteArray(count)
+            val lensOf = BooleanArray(count)
             val metallic = FloatArray(count)
             val roughness = FloatArray(count)
             var k = 0
@@ -178,6 +181,7 @@ class GlassesShape(
                 if (!keep[t]) continue
                 metallic[k] = model.metallic[t]
                 roughness[k] = model.roughness[t]
+                lensOf[k] = lens[t]
                 var depth = 0f
                 for (c in 0 until 3) {
                     val i = t * 9 + c * 3
@@ -198,7 +202,7 @@ class GlassesShape(
                 }
                 k++
             }
-            return GlassesShape(positions, normals, colours, parts, metallic, roughness, brighten = 1f)
+            return GlassesShape(positions, normals, colours, parts, lensOf, metallic, roughness, brighten = 1f)
         }
 
         /**
@@ -262,7 +266,7 @@ class GlassesShape(
                 }
             }
             return GlassesShape(positions, normals, IntArray(count * 3) { cols[it / 3] }, tags.toByteArray(),
-                metallic = FloatArray(count), roughness = FloatArray(count) { 1f }, brighten = BUILT_IN_BRIGHTEN)
+                lens = BooleanArray(count), metallic = FloatArray(count), roughness = FloatArray(count) { 1f }, brighten = BUILT_IN_BRIGHTEN)
         }
 
         /** A point on the frame's front, pushed back as the front wraps round towards the ears. */

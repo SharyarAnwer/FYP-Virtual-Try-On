@@ -59,7 +59,10 @@ def cut(video: bytes, start: float, end: float) -> bytes:
 
 
 @app.local_entrypoint()
-def main(video: str, out: str, top: str = "polo_pink", bottom: str = "khaki_chinos", start: float = 0.0, end: float = 0.0):
+def main(video: str, out: str, top: str = "polo_pink", bottom: str = "khaki_chinos", start: float = 0.0, end: float = 0.0,
+         choose: float = 60.0):
+    """choose: seconds between sending the video (which starts preparing it) and asking for the outfit, as a person
+    choosing clothes in the app would take."""
     here = Path(__file__).resolve().parent
     base = subprocess.run([sys.executable, str(here / "engine_key.py"), "video"], capture_output=True, text=True,
                           cwd=here).stdout.strip().splitlines()[-1]
@@ -82,6 +85,9 @@ def main(video: str, out: str, top: str = "polo_pink", bottom: str = "khaki_chin
     print("health:", call("GET", "/health"), f"({time.time() - t0:.0f} s, includes waking the web server)")
     session = f"check_{int(time.time())}"     # its own name each run, as the app gives each video its own
     call("PUT", f"/video/{session}", data)
+    call("POST", f"/prepare/{session}", b"", "application/json")   # as the app does when the clothes screen opens
+    print(f"video sent and preparing; choosing clothes for {choose:.0f} s ...")
+    time.sleep(choose)
     for g in (top, bottom):
         if g:
             call("PUT", f"/garment/{g}/front", (assets / f"{g}_front.png").read_bytes())

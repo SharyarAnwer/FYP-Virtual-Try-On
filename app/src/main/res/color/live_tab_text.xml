@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A live tab's words: dark on the accent when chosen, white otherwise. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="#FF0B1A17" android:state_selected="true" />
+    <item android:color="@color/white" />
+</selector>

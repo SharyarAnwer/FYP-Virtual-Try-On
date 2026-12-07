@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Your photos" (Photo Try-On): the photos chosen from the phone, each marked good or with what is wrong. -->
+<resources>
+    <string name="uc_title">Your photos</string>
+    <string name="uc_checking">Checking your photos…</string>
+    <string name="uc_ready">Getting your photos ready…</string>
+    <plurals name="uc_all_good">
+        <item quantity="one">It looks good</item>
+        <item quantity="other">All %1$d look good</item>
+    </plurals>
+    <string name="uc_some_good">%1$d of %2$d look good</string>
+    <string name="uc_none_chosen">No photos yet</string>
+    <string name="uc_good">Looks good</string>
+    <string name="uc_replace">Replace</string>
+    <string name="uc_remove">Remove</string>
+    <string name="uc_add">Add a photo</string>
+    <string name="uc_photo_desc">Photo %1$d</string>
+    <string name="uc_again">Choose again</string>
+    <string name="profile_change_photos">Change photos</string>
+    <string name="profile_subtitle">Choose your own clothes and shoes, or see the outfits we picked for you.</string>
+    <string name="outfit_try_both">Try on both</string>
+    <string name="outfit_try_top">Try on top</string>
+    <string name="outfit_try_bottom">Try on bottom</string>
+    <string name="outfit_pick_one">Pick one to try on</string>
+    <string name="outfit_tile_on">%1$s: chosen. Tap to leave it out.</string>
+    <string name="outfit_tile_off">%1$s: left out. Tap to add it.</string>
+    <string name="profile_about_you">About you</string>
+    <plurals name="uc_continue">
+        <item quantity="one">Continue with 1 photo</item>
+        <item quantity="other">Continue with %1$d photos</item>
+    </plurals>
+    <string name="uc_need_front">Add one photo of you facing the camera. I need it for your measurements.</string>
+    <string name="uc_none_good">None of these can be used yet. Replace them, or choose again.</string>
+
+    <!-- What is wrong with a photo, in one plain sentence. -->
+    <string name="uc_no_person">I can\'t find a person in this photo.</string>
+    <string name="uc_two_people">There are two people in this photo.</string>
+    <string name="uc_cut_off">Part of you is cut off. Use one showing you head to feet.</string>
+    <string name="uc_too_far">You\'re too small in this photo. Use one taken closer.</string>
+    <string name="uc_not_standing">You\'re not standing in this photo.</string>
+    <string name="uc_arms_on_body">Your arms are across your body.</string>
+    <string name="uc_hands_hidden">Your hands are hidden. Use one with them in view.</string>
+    <string name="uc_holding">You\'re holding a %1$s.</string>
+    <string name="uc_too_dark">This photo is too dark.</string>
+</resources>

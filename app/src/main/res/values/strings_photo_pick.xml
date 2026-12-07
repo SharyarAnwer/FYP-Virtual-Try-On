@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photo Try-On: the wearer chooses their own shirt, pants and shoes; our recommendations are offered, not forced. -->
+<resources>
+    <string name="pick_title">Choose your outfit</string>
+    <string name="pick_hint">Pick a shirt, pants and shoes, or just one of them. ★ marks our picks for you.</string>
+    <string name="pick_tops">Shirts</string>
+    <string name="pick_bottoms">Pants</string>
+    <string name="pick_shoes">Shoes</string>
+    <string name="pick_none">None</string>
+    <string name="pick_nothing">Nothing chosen yet</string>
+    <string name="pick_tile_on">%1$s: chosen</string>
+    <string name="picks_title">★ Our picks for you (%1$d)</string>
+    <string name="picks_subtitle">Matched to your build, skin tone and favourite colours.</string>
+    <string name="picks_show">See</string>
+    <string name="picks_hide">Hide</string>
+    <string name="body_summary">%1$.0f cm · chest %2$.0f cm · size %3$s</string>
+    <string name="outfit_why">Why?</string>
+    <string name="outfit_why_hide">Hide why</string>
+</resources>

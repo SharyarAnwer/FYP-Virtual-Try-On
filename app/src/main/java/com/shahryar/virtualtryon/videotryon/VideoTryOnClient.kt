@@ -15,8 +15,9 @@ class VideoJobStatus(val state: String, val stage: String, val error: String?, v
 class VideoEngineException(message: String, val code: Int = 0) : IOException(message)
 
 /**
- * Talks to the Video Try-On engine on Modal (photo_tryon/modal/video_engine.py) with plain web requests.
- * Every call blocks: use it off the main thread.
+ * Talks to the Video Try-On engine on Modal with plain web requests: the MagicTryOn engine
+ * (photo_tryon/modal/video_engine.py) or the full-outfit engine (outfit_video_engine.py, startOutfitJob), which take
+ * the same requests. Every call blocks: use it off the main thread.
  */
 class VideoTryOnClient(address: String) {
 
@@ -28,8 +29,14 @@ class VideoTryOnClient(address: String) {
         call("PUT", "/video/$session", video.readBytes(), "video/mp4", readTimeoutMs = 180_000)
     }
 
-    fun putGarment(id: String, png: ByteArray) {
-        call("PUT", "/garment/$id/front", png, "image/png")
+    /** Starts preparing the session's video, and wakes the dressing GPU, while the clothes are being chosen. */
+    fun prepare(session: String) {
+        call("POST", "/prepare/$session", ByteArray(0), "application/json")
+    }
+
+    /** A garment's (or shoes') picture: the "front", or for the outfit engine also the "back". */
+    fun putGarment(id: String, png: ByteArray, face: String = "front") {
+        call("PUT", "/garment/$id/$face", png, "image/png")
     }
 
     /** Asks for a top, a bottom or both to be put on a session's video; asking twice gives the same job. */
@@ -37,6 +44,24 @@ class VideoTryOnClient(address: String) {
         val body = JSONObject().put("session", session)
             .put("top", top ?: JSONObject.NULL).put("top_name", topName ?: JSONObject.NULL)
             .put("bottom", bottom ?: JSONObject.NULL).put("bottom_name", bottomName ?: JSONObject.NULL)
+        return JSONObject(String(call("POST", "/job", body.toString().toByteArray(), "application/json"))).getString("job")
+    }
+
+    /** One piece of an outfit for the outfit engine: its id, name and the catalogue's own words for it. */
+    class Piece(val id: String, val name: String, val words: String?)
+
+    /**
+     * The outfit engine (outfit_video_engine.py): a top, a bottom and shoes, any of them, with the catalogue's words
+     * (as the PC runner sends them). Asking twice gives the same job; while another video is being dressed the engine
+     * answers 409 (busy).
+     */
+    fun startOutfitJob(session: String, top: Piece?, bottom: Piece?, shoe: Piece?): String {
+        val body = JSONObject().put("session", session)
+        for ((kind, piece) in listOf("top" to top, "bottom" to bottom, "shoe" to shoe)) {
+            body.put(kind, piece?.id ?: JSONObject.NULL)
+                .put("${kind}_name", piece?.name ?: JSONObject.NULL)
+                .put("${kind}_words", piece?.words ?: JSONObject.NULL)
+        }
         return JSONObject(String(call("POST", "/job", body.toString().toByteArray(), "application/json"))).getString("job")
     }
 

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shoes in Photo Try-On: the shoe tile on each outfit, its chooser, and the try-on button's words with shoes. -->
+<resources>
+    <string name="outfit_change_shoes">Change shoes</string>
+    <string name="outfit_choose_shoes">Choose shoes</string>
+    <string name="outfit_try_all">Try on all 3</string>
+    <string name="outfit_try_top_shoes">Try on top + shoes</string>
+    <string name="outfit_try_bottom_shoes">Try on bottom + shoes</string>
+    <string name="outfit_try_shoes">Try on shoes</string>
+    <string name="outfit_shoes_none">No shoes</string>
+    <string name="outfit_shoes_none_why">Leave your feet as they are in the photos</string>
+    <string name="shoes_not_ready">The engine cannot put on shoes yet. Leave the shoes out (tap their tile), or try again once the engine is updated.</string>
+</resources>

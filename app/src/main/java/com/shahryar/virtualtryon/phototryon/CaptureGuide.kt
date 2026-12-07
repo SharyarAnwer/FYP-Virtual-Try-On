@@ -16,7 +16,7 @@ enum class Prompt {
     NO_PERSON,
     MOVE_AWAY, COME_CLOSER,
     MOVE_LEFT, MOVE_RIGHT, STEP_FORWARD, STEP_BACKWARD,
-    FACE_PHONE, LOOK_AHEAD, STAND_STRAIGHT,
+    FACE_PHONE, LOOK_AHEAD, STAND_STRAIGHT, TURN_AROUND,
     ARMS_OUT, ARMS_DOWN, FEET_APART, FEET_CLOSER,
     TOO_DARK,
     HOLD_STILL, COUNTING,
@@ -78,9 +78,16 @@ class Guidance(
  * away - as they turn to their left. Its direction is the turn. The line is smoothed, not the
  * angle, because an angle jumps from 180 to -180 at the back where a line just keeps turning.
  *
+ * ## A back photo ("Your own clothes")
+ *
+ * With [back], the one posed photo is of the wearer's back instead of their front: the same checks, but they
+ * must face straight away from the phone. From behind the pose model can swap left and right, so the
+ * shoulders only say the body is square to the phone; whether it is the back is settled by a face finder
+ * run by the caller ([update]'s faceSeen must be false). The head and light checks need a face, so are skipped.
+ *
  * Not thread-safe: call everything from one thread.
  */
-class CaptureGuide {
+class CaptureGuide(private val back: Boolean = false) {
 
     companion object {
         // The pose model's point numbers.
@@ -253,8 +260,10 @@ class CaptureGuide {
      * Takes one frame. [image] holds the pose's 33 points in the picture - x and y from 0 to 1,
      * then visibility - and [world] the same points in metres; both null when nobody was found.
      * [aspect] is the picture's width over its height. [tooDark] says the face is too dark to use.
+     * [faceSeen] matters for a [back] photo only: whether a face was found lately (null: not looked yet).
      */
-    fun update(image: FloatArray?, world: FloatArray?, aspect: Float, timeMs: Long, tooDark: Boolean = false): Guidance {
+    fun update(image: FloatArray?, world: FloatArray?, aspect: Float, timeMs: Long, tooDark: Boolean = false,
+               faceSeen: Boolean? = null): Guidance {
         if (done) return verdict(Prompt.DONE, Level.READY, Float.NaN, Float.NaN)
         if (awaitingPhoto) return verdict(Prompt.COUNTING, Level.READY, Float.NaN, Float.NaN)
         if (image == null || world == null || image.size < POINTS * STRIDE || world.size < POINTS * STRIDE ||
@@ -291,14 +300,21 @@ class CaptureGuide {
         // In the middle. Which way to move depends on which way they face.
         val off = (x(image, LEFT_HIP) + x(image, RIGHT_HIP)) / 2 - 0.5f
         val centre = CENTRE_TOLERANCE * (if (turning) 1.5f else slack)
-        if (abs(off) > centre) return fail(sideways(-off, turn), turn, fill)
+        if (abs(off) > centre) return fail(sideways(-off, if (back) 180f else turn), turn, fill)
         if (turn.isNaN()) return fail(Prompt.NO_PERSON, turn, fill)
 
         if (turning) return turnVerdict(turn, fill, timeMs)
 
-        // Facing the phone, body and head.
-        if (abs(wrap(turn)) > FACING_TOLERANCE_DEG * slack) return fail(Prompt.FACE_PHONE, turn, fill)
-        if (headOff(world) > HEAD_TOLERANCE_DEG * slack) return fail(Prompt.LOOK_AHEAD, turn, fill)
+        if (back) {
+            // The back: no face to be seen, and the shoulders square to the phone, either way round.
+            if (faceSeen != false) return fail(Prompt.TURN_AROUND, turn, fill)
+            val t = abs(wrap(turn))
+            if (min(t, 180f - t) > FACING_TOLERANCE_DEG * slack) return fail(Prompt.TURN_AROUND, turn, fill)
+        } else {
+            // Facing the phone, body and head.
+            if (abs(wrap(turn)) > FACING_TOLERANCE_DEG * slack) return fail(Prompt.FACE_PHONE, turn, fill)
+            if (headOff(world) > HEAD_TOLERANCE_DEG * slack) return fail(Prompt.LOOK_AHEAD, turn, fill)
+        }
 
         // Standing straight.
         val lean = degrees(abs(shoulderX - hipX), hipY - shoulderY)
@@ -316,7 +332,7 @@ class CaptureGuide {
             if (feetRatio > MAX_FEET_RATIO * slack) return fail(Prompt.FEET_CLOSER, turn, fill)
         }
 
-        if (tooDark) return fail(Prompt.TOO_DARK, turn, fill)
+        if (tooDark && !back) return fail(Prompt.TOO_DARK, turn, fill)
 
         // Holding still.
         if (moved(image, aspect, fill, STILL_MOVE * slack) || anchoredAtMs < 0) {

@@ -64,8 +64,12 @@ object PhotoRecommender {
         }
     }
 
-    /** A shirt size for a chest of [chestCm] round, on a usual men's chart. */
-    fun sizeFor(chestCm: Float) = when {
+    /** A shirt size for a chest of [chestCm] round, on the fit check's size chart ([SizeChart]), so both agree. */
+    fun sizeFor(chestCm: Float) = com.shahryar.virtualtryon.SizeChart.shirtSizeFor(chestCm)
+
+    /** The size the first chart here gave: a usual men's chart, kept for reference. */
+    @Suppress("unused")
+    fun sizeForOldChart(chestCm: Float) = when {
         chestCm < 92f -> "S"
         chestCm < 100f -> "M"
         chestCm < 108f -> "L"

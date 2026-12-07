@@ -1,65 +1,193 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One ranked outfit: its two garments, why it was suggested, and the button that tries it on. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- One of our picks: its shirt, pants and shoes side by side and large (tap one to leave it out), the outfit's
+     name and size, and the Try button. Why it was picked unfolds under "Why?"; "Change shoes" offers the others. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="12dp"
-    android:background="#14808080"
-    android:orientation="horizontal"
-    android:padding="12dp">
-
-    <ImageView
-        android:id="@+id/topPicture"
-        android:layout_width="72dp"
-        android:layout_height="96dp"
-        android:importantForAccessibility="no"
-        android:scaleType="fitCenter" />
-
-    <ImageView
-        android:id="@+id/bottomPicture"
-        android:layout_width="56dp"
-        android:layout_height="96dp"
-        android:importantForAccessibility="no"
-        android:scaleType="fitCenter" />
+    app:cardBackgroundColor="@color/home_card"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/home_card_stroke"
+    app:strokeWidth="1dp">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:padding="12dp">
 
-        <TextView
-            android:id="@+id/outfitName"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            tools:text="Navy Polo + Khaki Chinos" />
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/outfitSize"
-            android:layout_width="wrap_content"
+            <FrameLayout
+                android:id="@+id/topTile"
+                android:layout_width="0dp"
+                android:layout_height="150dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_outfit_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
+
+                <ImageView
+                    android:id="@+id/topPicture"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:padding="4dp"
+                    android:scaleType="fitCenter" />
+
+                <ImageView
+                    android:id="@+id/topCheck"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="5dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_check_done" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/bottomTile"
+                android:layout_width="0dp"
+                android:layout_height="150dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_outfit_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
+
+                <ImageView
+                    android:id="@+id/bottomPicture"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:padding="4dp"
+                    android:scaleType="fitCenter" />
+
+                <ImageView
+                    android:id="@+id/bottomCheck"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="5dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_check_done" />
+            </FrameLayout>
+
+            <FrameLayout
+                android:id="@+id/shoeTile"
+                android:layout_width="0dp"
+                android:layout_height="150dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_outfit_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground">
+
+                <ImageView
+                    android:id="@+id/shoePicture"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no"
+                    android:padding="4dp"
+                    android:scaleType="fitCenter" />
+
+                <ImageView
+                    android:id="@+id/shoeCheck"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="5dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_check_done" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:alpha="0.7"
-            android:textSize="13sp"
-            tools:text="Size L" />
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/outfitName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:text="Navy Polo + Khaki Chinos + Red Boat Shoes" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/outfitSize"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
+                        android:textColor="@color/photo_accent_free"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        tools:text="Size L" />
+
+                    <TextView
+                        android:id="@+id/whyButton"
+                        style="@style/PickLink"
+                        android:text="@string/outfit_why" />
+
+                    <TextView
+                        android:id="@+id/shoeChange"
+                        style="@style/PickLink"
+                        android:text="@string/outfit_change_shoes" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/tryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:backgroundTint="@color/photo_free_button"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="18dp"
+                android:text="@string/photo_profile_try_on"
+                android:textColor="@color/white"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
+
+        <!-- Why this outfit: folded until "Why?". -->
         <TextView
             android:id="@+id/outfitReasons"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:lineSpacingExtra="2dp"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="3dp"
+            android:textColor="@color/home_text_secondary"
             android:textSize="13sp"
+            android:visibility="gone"
             tools:text="+ Navy suits your cool skin undertone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/tryButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/photo_profile_try_on" />
     </LinearLayout>
-</LinearLayout>
+</com.google.android.material.card.MaterialCardView>

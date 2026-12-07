@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glasses: two round lenses and a bridge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M2.5,14a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0M14.5,14a3.5,3.5 0,1 0,7 0a3.5,3.5 0,1 0,-7 0M9.5,13.5c1.5,-1 3.5,-1 5,0M2.5,13l1.5,-5M21.5,13l-1.5,-5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.8" />
+</vector>

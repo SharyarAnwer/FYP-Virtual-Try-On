@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Video try-on, the dressed video: the header, the tools under the video, saving and the buttons. -->
+<resources>
+    <string name="vr_back">Back to the clothes</string>
+    <string name="vr_yours">Yours</string>
+    <string name="vr_dressed">Dressed</string>
+    <string name="vr_play">Play</string>
+    <string name="vr_pause">Pause</string>
+    <string name="vr_slow">Slow motion</string>
+    <string name="vr_compare">Compare</string>
+    <string name="vr_save">Save</string>
+    <string name="vr_saved">Saved</string>
+    <string name="vr_hint_single">Tap the video to pause. Tap Compare to see your own video beside it.</string>
+    <string name="vr_hint_compare">Drag the line to compare. Tap the video to pause.</string>
+    <string name="vr_saved_toast">Saved to the gallery, in the Virtual Try-On album</string>
+    <string name="vr_save_failed">Could not save the video</string>
+    <string name="vr_save_old">Saving needs Android 10 or newer</string>
+    <string name="vr_save_title">Save to the gallery</string>
+    <string name="vr_save_side">Side by side: yours and dressed</string>
+    <string name="vr_save_dressed">Dressed only</string>
+    <string name="vr_slow_unavailable">Slow motion is not available on this phone</string>
+    <string name="vr_other">Try other clothes</string>
+    <string name="vr_new">New video</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The light that sweeps down the wearer's photo while it is being dressed: clear, a soft green glow, clear. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:centerColor="#5569F0AE"
+        android:endColor="#0069F0AE"
+        android:startColor="#0069F0AE" />
+</shape>

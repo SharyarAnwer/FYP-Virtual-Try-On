@@ -80,6 +80,11 @@ data class Measurements(
     val torsoCm: Float,
     val girthsFromSide: Boolean,
     val scaleFromFace: Boolean,
+    /**
+     * True when the outline was too wide to be the body at chest, waist or hips - loose clothes, or arms held
+     * against the sides - and that girth was estimated from the shoulders instead: it is then rough.
+     */
+    val looseClothes: Boolean = false,
 )
 
 /**
@@ -102,7 +107,11 @@ data class Measurements(
  * held away from the body fall outside the run of pixels that line passes through. The side photo
  * gives the depth on the same lines, and width and depth together give the distance round.
  *
- * The wearer's clothes are part of the silhouette: a loose shirt measures bigger than the body.
+ * The wearer's clothes are part of the silhouette: a loose shirt measures bigger than the body. Where the
+ * outline is wider than a body could be for those shoulders ([LOOSE_SPAN] times the shoulder joints' spacing) it
+ * is an oversized top, or arms hanging against the sides, not the body: that girth is then estimated from the
+ * shoulders' width by usual body proportions ([FRAME_GIRTH]) and marked rough ([Measurements.looseClothes]). It
+ * says what a usual build with those shoulders measures: a heavy body in loose clothes is under-read.
  */
 object BodyMeasure {
 
@@ -131,6 +140,17 @@ object BodyMeasure {
 
     /** The torso may be at most this many times the joints' spacing wide: wider is an arm touching it. */
     const val MAX_TORSO_SPAN = 1.45f
+
+    /**
+     * Wider than this many times the shoulder joints' spacing, at chest, waist and hips, the outline is not the
+     * body: a fitted body measures about 1.0 to 1.15 there. The demo photos that showed it: a woman in an
+     * oversized T-shirt, arms down, measured 1.57, 1.37 and 1.41; a slim man in a sweater, hands at his sides,
+     * 1.41, 1.53 and 1.20 (his hands at the hips). Hips are kept lowest, as hanging hands reach them.
+     */
+    private val LOOSE_SPAN = floatArrayOf(1.25f, 1.2f, 1.15f)
+
+    /** Chest, waist and hips round, as usual shares of the shoulders' full width: an average adult build. */
+    private val FRAME_GIRTH = floatArrayOf(2.5f, 2.15f, 2.6f)
 
     private const val LEFT_SHOULDER = CaptureGuide.LEFT_SHOULDER
     private const val RIGHT_SHOULDER = CaptureGuide.RIGHT_SHOULDER
@@ -193,13 +213,22 @@ object BodyMeasure {
             depths[i] = if (fromSide) across(side!!, sidePoints!!, levels[i]) * aspect * sideScale else Float.NaN
             if (depths[i].isNaN() || depths[i] < widths[i] * MIN_DEPTH || depths[i] > widths[i] * MAX_DEPTH) fromSide = false
         }
-        for (i in 0..2) girths[i] = around(widths[i], if (fromSide) depths[i] else widths[i] * usual[i]) * cm
+        val shoulderCm = joints * SHOULDER_EDGE * cm
+        var loose = false
+        for (i in 0..2) {
+            if (widths[i] > joints * LOOSE_SPAN[i]) {
+                loose = true                                  // clothes or arms, not the body: by the shoulders
+                girths[i] = FRAME_GIRTH[i] * shoulderCm
+            } else {
+                girths[i] = around(widths[i], if (fromSide) depths[i] else widths[i] * usual[i]) * cm
+            }
+        }
 
         return Measurements(
             heightCm = height * cm, shoulderCm = joints * SHOULDER_EDGE * cm,
             chestCm = girths[0], waistCm = girths[1], hipCm = girths[2],
             armCm = arm * cm, legCm = leg * cm, torsoCm = torso * cm,
-            girthsFromSide = fromSide, scaleFromFace = scaleFromFace,
+            girthsFromSide = fromSide, scaleFromFace = scaleFromFace, looseClothes = loose,
         )
     }
 

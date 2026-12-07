@@ -3,6 +3,9 @@
 <resources>
     <color name="photo_accent_free">#69F0AE</color>
     <color name="photo_accent_free_soft">#3369F0AE</color>
+    <color name="photo_free_button">#2E7D5B</color>
+    <color name="photo_free_delete">#FF8A80</color>
+    <color name="photo_free_delete_stroke">#66FF8A80</color>
     <color name="photo_accent_last">#B0BEC5</color>
     <color name="photo_accent_last_soft">#26B0BEC5</color>
 </resources>

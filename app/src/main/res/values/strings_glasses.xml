@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glasses try-on: the home card and its screen (frames on the face live, and which suit the face shape). -->
+<resources>
+    <string name="glasses_open">Glasses try-on</string>
+    <string name="home_glasses_desc">Frames on your face live, and which suit you</string>
+    <string name="gl_title">Glasses try-on</string>
+    <string name="gl_subtitle">%1$d frames · live</string>
+    <string name="gl_none">None</string>
+    <string name="gl_suits">Suits you</string>
+    <string name="gl_hint_find">Look at the phone, about an arm\'s length away</string>
+    <string name="gl_face_unknown_title">Which frames suit you?</string>
+    <string name="gl_face_unknown_detail">Measure your face shape in a few seconds</string>
+    <string name="gl_face_measure">Measure</string>
+    <string name="gl_face_stop">Stop</string>
+    <string name="gl_face_again">Again</string>
+    <string name="gl_face_measuring">Measuring your face…</string>
+    <string name="gl_face_look">Look straight at the phone</string>
+    <string name="gl_face_turn">Face the phone straight on</string>
+    <string name="gl_face_hold">Hold still, %1$d%%</string>
+    <string name="gl_face_title">%1$s face</string>
+    <string name="gl_face_why_oval">Balanced proportions: most frames suit you</string>
+    <string name="gl_face_why_round">Soft curves: angular frames add definition</string>
+    <string name="gl_face_why_square">A strong jaw: rounded frames soften it</string>
+    <string name="gl_face_why_heart">A wider forehead: aviators and round frames balance it</string>
+    <string name="gl_face_why_oblong">A longer face: deeper, rounder frames shorten it</string>
+    <string name="gl_face_done">%1$d of these frames suit your face</string>
+    <string name="gl_detail_pick">Tap a pair to try it on</string>
+    <string name="gl_detail_plain">%1$s frames in %2$s</string>
+    <string name="gl_detail_sun">%1$s frames in %2$s, sunglasses</string>
+    <string name="gl_detail_suits">%1$s · suits your %2$s face</string>
+    <string name="gl_look_3d">3D</string>
+    <string name="gl_look_flat">2D</string>
+    <string name="gl_look_desc">Switch between realistic 3D glasses and the simple drawing</string>
+    <string name="gl_look_now_3d">Realistic 3D glasses</string>
+    <string name="gl_look_now_flat">Simple drawing</string>
+    <string name="gl_look_unavailable">3D glasses could not start on this phone; showing the simple drawing</string>
+</resources>

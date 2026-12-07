@@ -10,6 +10,9 @@
     <string name="video_upload">Upload a video (10 s max)</string>
     <string name="video_back">Back</string>
     <string name="video_record_hint">Stand the phone upright at chest height. Tap Start, then step back so the camera sees all of you.</string>
+    <!-- Back camera: someone else holds the phone, the wearer is already in place. -->
+    <string name="video_record_hint_back">Hold the phone upright, far enough back to see the wearer head to feet. Tap Start: recording begins after 3, 2, 1.</string>
+    <string name="video_say_get_ready">Get ready.</string>
     <string name="video_start">Start</string>
     <string name="video_cancel">Cancel</string>
     <string name="video_permission_needed">The camera is needed to record your video.</string>
@@ -21,6 +24,11 @@
     <string name="video_too_long">That video is %1$d seconds long. Choose one of 10 seconds or less.</string>
     <string name="video_too_short">That video is too short. Choose one of 3 to 10 seconds.</string>
     <string name="video_unreadable">That video could not be read. Choose another one.</string>
+    <!-- After recording: the video plays here, to check it before choosing the clothes. -->
+    <string name="video_review_hint">Check your video: are you in the picture from head to feet the whole time?</string>
+    <string name="video_record_again">Record again</string>
+    <string name="video_use_this">Use this video</string>
+    <string name="video_review_unplayable">This video cannot be played here, but you can still use it.</string>
 
     <!-- Choosing the clothes and dressing -->
     <string name="video_choose_title">Choose the clothes</string>
@@ -31,8 +39,9 @@
     <string name="video_dress">Dress me</string>
     <string name="video_sending">Sending your video…</string>
     <string name="video_stage">%1$s…</string>
-    <string name="video_elapsed">%1$d:%2$02d · usually 5 to 8 minutes. Keep this screen open.</string>
+    <string name="video_elapsed">%1$d:%2$02d · usually 2 to 4 minutes. Keep this screen open.</string>
     <string name="video_failed">Could not finish: %1$s</string>
+    <string name="video_fetching">Fetching your video…</string>
     <string name="video_try_again">Try again</string>
     <string name="video_show_original">Show my video</string>
     <string name="video_show_dressed">Show dressed</string>

@@ -82,7 +82,8 @@ class SuggestionsActivity : AppCompatActivity() {
 
         worker.execute {
             // Placeholders are test fixtures for the overlay, not things to suggest.
-            val garments = GarmentCatalog.load(this).filterNot { it.isPlaceholder }
+            // Suggestions are tried on in Live: photo-only garments (which Live cannot draw) are left out.
+            val garments = GarmentCatalog.load(this).filterNot { it.isPlaceholder || it.render == RenderKind.PHOTO }
             val pairs = GlassesShape.catalog(this)
             val photos = garments.mapNotNull { g -> g.frontPath?.let { path -> picture(path)?.let { g.id to it } } }
             runOnUiThread {
